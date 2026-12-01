@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fbfcf8;
+  --foreground: #172117;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-space-grotesk), "Space Grotesk", Arial, sans-serif;
+  --font-display: var(--font-space-grotesk), "Space Grotesk", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --site-bg: #fbfcf8;
+  --site-fg: #172117;
+  --site-title: #253125;
+  --site-muted: #59655a;
+  --site-soft: #263324;
+  --site-border: #d8ddcf;
+  --site-card: #ffffff;
+  --site-field: #fffef8;
+  --site-panel: #f2f6eb;
+  --site-nav: rgb(251 252 248 / 0.9);
+  --site-shadow: 0 22px 55px rgb(32 54 39 / 0.12);
+  --site-soft-shadow: 0 10px 26px rgb(32 54 39 / 0.08);
+  --site-button-bg: #0f6b4f;
+  --site-button-fg: #ffffff;
+  --site-button-hover: #0a5c43;
+  --site-accent: #0f6b4f;
+  --site-secondary-accent: #d8762c;
+  --site-subtle-bg: #e1f4e8;
+  --site-subtle-fg: #0f6b4f;
+  --site-danger-bg: #fef2f2;
+  --site-danger-border: #f87171;
+  --site-danger-text: #b91c1c;
+  --site-success-bg: #ecfdf5;
+  --site-success-border: #34d399;
+  --site-success-text: #047857;
+}
+
+:root[data-theme="dark"] {
+  --background: #101713;
+  --foreground: #f7f5ec;
+  --site-bg: #101713;
+  --site-fg: #f7f5ec;
+  --site-title: #ece8da;
+  --site-muted: #bcc8b8;
+  --site-soft: #f0eadc;
+  --site-border: #334236;
+  --site-card: #18231d;
+  --site-field: #121d17;
+  --site-panel: #142019;
+  --site-nav: rgb(16 23 19 / 0.9);
+  --site-shadow: 0 22px 55px rgb(0 0 0 / 0.32);
+  --site-soft-shadow: 0 10px 26px rgb(0 0 0 / 0.24);
+  --site-button-bg: #7ad7a4;
+  --site-button-fg: #082117;
+  --site-button-hover: #a5e8c0;
+  --site-accent: #8be4b0;
+  --site-secondary-accent: #f3a15f;
+  --site-subtle-bg: #173824;
+  --site-subtle-fg: #a5e8c0;
+  --site-danger-bg: #450a0a;
+  --site-danger-border: #fca5a5;
+  --site-danger-text: #fecaca;
+  --site-success-bg: #052e16;
+  --site-success-border: #86efac;
+  --site-success-text: #bbf7d0;
+}
+
+:root[data-theme="light"] {
+  --background: #fbfcf8;
+  --foreground: #172117;
+}
+
+@layer base {
+  body {
+    @apply bg-(--background) font-sans text-(--foreground);
+  }
+}
+
+@layer components {
+  .site-section {
+    @apply px-5 md:px-8;
+  }
+
+  .site-container {
+    @apply mx-auto w-full max-w-7xl;
+  }
+
+  .site-muted {
+    @apply text-(--site-muted);
+  }
+
+  .site-soft {
+    @apply text-(--site-soft);
+  }
+
+  .site-border {
+    @apply border-(--site-border);
+  }
+
+  .site-card {
+    @apply bg-(--site-card) shadow-(--site-soft-shadow);
+  }
+
+  .site-panel {
+    @apply bg-(--site-panel);
+  }
+
+  .site-elevated {
+    @apply shadow-(--site-shadow);
+  }
+
+  .site-link {
+    @apply text-(--site-muted);
+  }
+
+  .site-accent {
+    @apply text-(--site-accent);
+  }
+
+  .site-badge {
+    @apply bg-(--site-subtle-bg) text-(--site-subtle-fg);
+  }
+
+  .site-danger {
+    @apply border-(--site-danger-border) bg-(--site-danger-bg) text-(--site-danger-text);
+  }
+
+  .site-success {
+    @apply border-(--site-success-border) bg-(--site-success-bg) text-(--site-success-text);
+  }
+
+  .site-button {
+    @apply bg-(--site-button-bg) text-(--site-button-fg) shadow-[0_10px_22px_rgb(15_107_79/0.22)] hover:bg-(--site-button-hover) disabled:bg-(--site-muted) disabled:text-(--site-bg);
+  }
+
+  .site-field {
+    @apply border-(--site-border) bg-(--site-field) text-(--site-fg) shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] placeholder:text-(--site-muted) focus:border-(--site-accent) aria-invalid:border-(--site-danger-border) data-[invalid=true]:border-(--site-danger-border);
+  }
+
+  .site-skeleton {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--site-border) 55%, transparent) 0%,
+      color-mix(in srgb, var(--site-panel) 75%, var(--site-border)) 45%,
+      color-mix(in srgb, var(--site-border) 55%, transparent) 100%
+    );
+    background-size: 220% 100%;
+    animation: site-skeleton-pulse 1.35s ease-in-out infinite;
+  }
+
+  .jobs-preview-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--site-border) transparent;
+  }
+
+  .range-filter-input {
+    @apply pointer-events-none absolute inset-x-0 top-1/2 h-6 w-full -translate-y-1/2 appearance-none bg-transparent;
+  }
+
+  .range-filter-input::-webkit-slider-runnable-track,
+  .range-filter-input::-moz-range-track {
+    @apply h-[3px] bg-transparent;
+  }
+
+  .range-filter-input::-webkit-slider-thumb {
+    @apply pointer-events-auto h-3.5 w-3.5 cursor-grab appearance-none rounded-full border-2 border-(--site-accent) bg-(--site-card) shadow-[0_1px_4px_rgb(15_23_42/0.2)];
+  }
+
+  .range-filter-input::-moz-range-thumb {
+    @apply pointer-events-auto h-3.5 w-3.5 cursor-grab rounded-full border-2 border-(--site-accent) bg-(--site-card) shadow-[0_1px_4px_rgb(15_23_42/0.2)];
+  }
+
+  .range-filter-input:focus-visible::-webkit-slider-thumb,
+  .range-filter-input:focus-visible::-moz-range-thumb {
+    outline: 3px solid color-mix(in srgb, var(--site-accent) 28%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* Global underline-only input style across the app */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+textarea,
+select {
+  @apply rounded-none border-x-0 border-t-0 border-b-[1.5px] border-solid border-b-(--site-border) bg-transparent shadow-none transition duration-150 focus:border-b-(--site-accent) focus:shadow-[0_1px_0_0_var(--site-accent)] focus:outline-none aria-invalid:border-b-(--site-danger-border) aria-invalid:focus:border-b-(--site-danger-border) aria-invalid:focus:shadow-[0_1px_0_0_var(--site-danger-border)];
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not(.pl-6):not(.pl-7):not(.pl-8):not(.pl-9):not(.pl-10):not(.pl-11),
+textarea,
+select {
+  @apply pl-0;
+}
+
+@keyframes site-skeleton-pulse {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
