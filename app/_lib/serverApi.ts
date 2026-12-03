@@ -28,21 +28,37 @@ export function getServerBackendPath(path) {
 }
 
 export async function requestServerBackend(path, init = {}) {
-  const response = await axios.request({
-    method: init.method ?? "GET",
-    timeout: getServerRequestTimeoutMs(),
-    validateStatus: () => true,
-    ...init,
-    data: init.body ?? init.data,
-    url: getServerBackendPath(path),
-  });
-  const body = response.data ?? {};
+  try {
+    const response = await axios.request({
+      method: init.method ?? "GET",
+      timeout: getServerRequestTimeoutMs(),
+      validateStatus: () => true,
+      ...init,
+      data: init.body ?? init.data,
+      url: getServerBackendPath(path),
+    });
+    const body =
+      response.data && typeof response.data === "object" ? response.data : {};
 
-  return {
-    body,
-    data: body.data,
-    message: getApiMessage(body),
-    ok: response.status >= 200 && response.status < 300,
-    status: response.status,
-  };
+    return {
+      body,
+      data: body.data,
+      message: getApiMessage(body),
+      ok: response.status >= 200 && response.status < 300,
+      status: response.status,
+    };
+  } catch (error) {
+    const message =
+      error?.code === "ECONNABORTED" || error?.name === "CanceledError"
+        ? "Backend request timed out."
+        : "Unable to reach the backend service.";
+
+    return {
+      body: { message },
+      data: undefined,
+      message,
+      ok: false,
+      status: 503,
+    };
+  }
 }

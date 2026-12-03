@@ -1,6 +1,8 @@
 import axios from "axios";
 import { getBackendBaseUrl } from "@lib/env";
 
+export const dynamic = "force-dynamic";
+
 async function getHealth() {
     try {
         const response = await axios.get(`${getBackendBaseUrl()}/health/ready`, {

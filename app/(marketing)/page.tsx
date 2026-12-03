@@ -3,6 +3,8 @@ import { requestServerBackend } from "@lib/serverApi";
 import Link from "next/link";
 import HomeSearchBar from "./HomeSearchBar";
 
+export const dynamic = "force-dynamic";
+
 async function getTotalRolesCount() {
   const result = await requestServerBackend("/jobs?limit=1&page=1");
   return result.ok ? (result.body.pagination?.totalItems ?? 0) : 0;
