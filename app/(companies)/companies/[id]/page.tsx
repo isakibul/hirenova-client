@@ -18,6 +18,34 @@ function getErrorMessage(response) {
   return response.error ?? response.message ?? "Unable to load this company.";
 }
 
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const result = await getCompany(id);
+  const company = result.ok ? result.body?.data : undefined;
+
+  if (!company) {
+    return {
+      title: "Company Profile",
+    };
+  }
+
+  const title = company.name || "Company Profile";
+  const description = (
+    company.about?.replace(/\s+/g, " ").trim().slice(0, 155) ||
+    `Explore open roles and company details for ${title} on HireNova.`
+  );
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: `${title} | HireNova`,
+      description,
+      type: "website",
+    },
+  };
+}
+
 export default async function CompanyProfilePage({ params }) {
   const { id } = await params;
   const result = await getCompany(id);

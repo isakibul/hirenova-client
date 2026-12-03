@@ -34,6 +34,42 @@ function DetailItem({ label, value, }) {
       <p className="mt-1 text-sm font-semibold">{value}</p>
     </div>);
 }
+export async function generateMetadata({ params }) {
+    const { id } = await params;
+    const result = await getJob(id);
+    const job = result.ok ? result.body?.data : undefined;
+
+    if (!job) {
+        return {
+            title: "Job Details",
+        };
+    }
+
+    const companyName = job.company?.name ? ` at ${job.company.name}` : "";
+    const location = job.location ? ` · ${job.location}` : "";
+    const salary = job.salary ? ` · ${formatSalary(job.salary)}` : "";
+    const title = `${job.title ?? "Open Role"}${companyName}`;
+    const description = (
+        job.description?.replace(/\s+/g, " ").trim().slice(0, 155) ||
+        `Apply for ${title}${location}${salary} on HireNova.`
+    );
+
+    return {
+        title,
+        description,
+        openGraph: {
+            title: `${title} | HireNova`,
+            description,
+            type: "article",
+        },
+        twitter: {
+            card: "summary",
+            title: `${title} | HireNova`,
+            description,
+        },
+    };
+}
+
 export default async function JobDetailsPage({ params }) {
     const { id } = await params;
     const result = await getJob(id);

@@ -34,10 +34,31 @@ const themeScript = `
     }
   })();
 `;
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://hirenova.isakibul.online";
+
 export const metadata = {
-  title: "HireNova - Find Your Opportunity",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "HireNova - Find Your Opportunity",
+    template: "%s | HireNova",
+  },
   description:
     "HireNova is an AI-powered job suggestion platform that matches you with the best opportunities based on your skills and experience. Get personalized job recommendations and take your career to the next level with HireNova.",
+  openGraph: {
+    type: "website",
+    siteName: "HireNova",
+    title: "HireNova - AI-Powered Hiring & Career Platform",
+    description:
+      "Discover curated engineering, design, and product roles ranked intelligently by your skills with HireNova AI.",
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "HireNova - Find Your Opportunity",
+    description:
+      "AI-powered hiring platform with smart job matching, applicant ranking, and real-time hiring workflows.",
+  },
 };
 const AUTH_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "hirenova_access";
 
