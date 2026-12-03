@@ -72,18 +72,19 @@
 
 @layer base {
   html {
+    background-color: var(--background);
     scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--site-muted) 28%, transparent) var(--background);
   }
 
   body {
     @apply bg-(--background) font-sans text-(--foreground);
   }
 
-  @supports not selector(::-webkit-scrollbar) {
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: color-mix(in srgb, var(--site-muted) 35%, transparent) transparent;
-    }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--site-muted) 25%, transparent) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -96,12 +97,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--site-muted) 32%, transparent);
+    background-color: color-mix(in srgb, var(--site-muted) 28%, transparent);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in srgb, var(--site-muted) 58%, transparent);
+    background-color: color-mix(in srgb, var(--site-muted) 52%, transparent);
   }
 
   ::-webkit-scrollbar-corner {
