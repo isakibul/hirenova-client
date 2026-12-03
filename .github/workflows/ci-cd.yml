@@ -125,7 +125,7 @@ jobs:
 
             echo "==> Waiting for health check"
             for i in $(seq 1 15); do
-              if curl -fsS http://127.0.0.1:3000/ > /dev/null; then
+              if curl -fsS http://127.0.0.1:3001/ > /dev/null; then
                 echo "Client is healthy!"
                 echo "==> Cleaning up old releases (keeping latest 5)"
                 ls -1dt "$APP_DIR/releases/"* 2>/dev/null | tail -n +6 | xargs -r rm -rf
