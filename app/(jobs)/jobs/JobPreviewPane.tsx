@@ -15,7 +15,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import JobActions from "./[id]/JobActions";
 
-export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
+export default function JobPreviewPane({
+  job,
+  isApplied = false,
+  isSaved,
+  onToggleSave,
+}) {
   const [jobCache, setJobCache] = useState({});
   const [copiedId, setCopiedId] = useState("");
   const [showApplyBoxId, setShowApplyBoxId] = useState("");
@@ -156,17 +161,24 @@ export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
 
         {/* Action Row: Apply + Bookmark + Share */}
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() =>
-              setShowApplyBoxId((current) =>
-                current === selectedId ? "" : selectedId,
-              )
-            }
-            className="site-button inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition"
-          >
-            <span>{isApplyExpanded ? "Hide apply form" : "Apply now"}</span>
-          </button>
+          {isApplied ? (
+            <span className="site-success inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-5 text-sm font-semibold">
+              <Icon name="check" />
+              <span>Applied</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                setShowApplyBoxId((current) =>
+                  current === selectedId ? "" : selectedId,
+                )
+              }
+              className="site-button inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition"
+            >
+              <span>{isApplyExpanded ? "Hide apply form" : "Apply now"}</span>
+            </button>
+          )}
 
           <button
             type="button"

@@ -51,7 +51,7 @@ export default function JobsResults({
   onSelectSmartMatch,
 }) {
   const router = useRouter();
-  const { isAuthenticated, status } = useAuth();
+  const { isAuthenticated, status, user } = useAuth();
   const loadMoreRef = useRef(null);
   const stableQuery = useMemo(() => JSON.stringify(query), [query]);
   const requestPage = Number(query.page) || 1;
@@ -59,6 +59,7 @@ export default function JobsResults({
   const [recommendationState, setRecommendationState] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState("");
   const [savedIds, setSavedIds] = useState({});
+  const [appliedIds, setAppliedIds] = useState({});
 
   const shouldUseSmartMatch =
     useSmartMatch && status === "authenticated" && isAuthenticated;
@@ -83,6 +84,52 @@ export default function JobsResults({
     jobs[0] ??
     null;
   const activeSelectedId = selectedJob?.id ?? selectedJob?._id ?? "";
+
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== "jobseeker") {
+      return undefined;
+    }
+
+    let ignore = false;
+
+    async function hydrateJobseekerState() {
+      const [savedResult, appliedResult] = await Promise.allSettled([
+        requestJson("/saved-jobs", { cache: "no-store" }),
+        requestJson("/applications/me", { cache: "no-store" }),
+      ]);
+
+      if (ignore) {
+        return;
+      }
+
+      if (savedResult.status === "fulfilled") {
+        const nextSaved = {};
+        for (const item of savedResult.value?.data ?? []) {
+          const id = item?.job?.id ?? item?.job?._id ?? item?.job ?? item?.id;
+          if (id) {
+            nextSaved[String(id)] = true;
+          }
+        }
+        setSavedIds(nextSaved);
+      }
+
+      if (appliedResult.status === "fulfilled") {
+        const nextApplied = {};
+        for (const item of appliedResult.value?.data ?? []) {
+          const id = item?.job?.id ?? item?.job?._id ?? item?.job;
+          if (id) {
+            nextApplied[String(id)] = true;
+          }
+        }
+        setAppliedIds(nextApplied);
+      }
+    }
+
+    void hydrateJobseekerState();
+    return () => {
+      ignore = true;
+    };
+  }, [isAuthenticated, user?.role]);
 
   useEffect(() => {
     if (!shouldUseSmartMatch) {
@@ -184,17 +231,18 @@ export default function JobsResults({
       return;
     }
 
-    setSavedIds((prev) => ({ ...prev, [jobId]: !prev[jobId] }));
+    const wasSaved = Boolean(savedIds[jobId]);
+    setSavedIds((prev) => ({ ...prev, [jobId]: !wasSaved }));
 
     if (isAuthenticated) {
       try {
         await requestJson(
           `/jobs/${jobId}/save`,
-          { method: "POST" },
+          { method: wasSaved ? "DELETE" : "POST" },
           "Unable to save job.",
         );
       } catch {
-        // Keep optimistic UI non-blocking
+        setSavedIds((prev) => ({ ...prev, [jobId]: wasSaved }));
       }
     }
   }
@@ -310,11 +358,17 @@ export default function JobsResults({
                           </p>
                         ) : null}
                         <p className="site-muted mt-0.5 text-xs">{location}</p>
-                        {salary || job.match ? (
+                        {salary || job.match || appliedIds[jobId] ? (
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                             {salary ? (
                               <span className="site-panel rounded-md px-2 py-0.5">
                                 {salary}
+                              </span>
+                            ) : null}
+                            {appliedIds[jobId] ? (
+                              <span className="site-success inline-flex items-center gap-1 rounded-md border px-2 py-0.5">
+                                <Icon name="check" />
+                                Applied
                               </span>
                             ) : null}
                             {job.match ? (
@@ -392,6 +446,7 @@ export default function JobsResults({
           ) : (
             <JobPreviewPane
               job={selectedJob}
+              isApplied={Boolean(appliedIds[activeSelectedId])}
               isSaved={Boolean(savedIds[activeSelectedId])}
               onToggleSave={handleToggleSave}
             />
