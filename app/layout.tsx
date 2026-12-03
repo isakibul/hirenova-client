@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { requestServerBackend } from "@lib/serverApi";
 import AuthProvider from "./_components/auth/AuthProvider";
 import AssistantChat from "./_components/AssistantChat";
 import Footer from "./_components/Footer";
@@ -37,7 +39,36 @@ export const metadata = {
   description:
     "HireNova is an AI-powered job suggestion platform that matches you with the best opportunities based on your skills and experience. Get personalized job recommendations and take your career to the next level with HireNova.",
 };
-export default function RootLayout({ children }) {
+const AUTH_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "hirenova_access";
+
+async function getInitialSessionUser() {
+  try {
+    const cookieStore = await cookies();
+    const authCookie = cookieStore.get(AUTH_COOKIE_NAME);
+
+    if (!authCookie?.value) {
+      return null;
+    }
+
+    const result = await requestServerBackend("/auth/session", {
+      headers: {
+        Cookie: `${authCookie.name}=${authCookie.value}`,
+      },
+    });
+
+    if (!result.ok) {
+      return undefined;
+    }
+
+    return result.data ?? null;
+  } catch {
+    return undefined;
+  }
+}
+
+export default async function RootLayout({ children }) {
+  const initialUser = await getInitialSessionUser();
+
   return (
     <html
       lang="en"
@@ -49,7 +80,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="min-h-full">
         <ThemeProvider>
-          <AuthProvider>
+          <AuthProvider initialUser={initialUser}>
             <div className="flex min-h-screen flex-col bg-(--site-bg) bg-[linear-gradient(135deg,rgb(15_107_79/0.06),transparent_30rem),linear-gradient(315deg,rgb(216_118_44/0.08),transparent_32rem)] text-(--site-fg)">
               <Nav />
               <main className="flex-1">{children}</main>

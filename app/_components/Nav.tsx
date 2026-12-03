@@ -39,7 +39,8 @@ function getUserRole(role) {
 export default function Nav() {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, logout, user } = useAuth();
+  const { isAuthenticated, logout, status, user } = useAuth();
+  const isAuthLoading = status === "loading";
   const [profileOpenKey, setProfileOpenKey] = useState("");
   const profileMenuRef = useRef(null);
   const userRole = getUserRole(user?.role);
@@ -260,6 +261,11 @@ export default function Nav() {
                   </div>
                 ) : null}
               </div>
+            ) : isAuthLoading ? (
+              <div
+                aria-hidden="true"
+                className="site-skeleton h-9 w-24 rounded-full"
+              />
             ) : (
               <>
                 <ThemeToggle />

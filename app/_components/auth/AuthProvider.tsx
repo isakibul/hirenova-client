@@ -17,9 +17,19 @@ export function useAuth() {
   return value;
 }
 
-export default function AuthProvider({ children }) {
-  const [auth, setAuth] = useState({ accessToken: "", user: null });
-  const [status, setStatus] = useState("loading");
+export default function AuthProvider({ children, initialUser = undefined }) {
+  const hasInitialSession = initialUser !== undefined;
+  const [auth, setAuth] = useState(() => ({
+    accessToken: "",
+    user: initialUser ?? null,
+  }));
+  const [status, setStatus] = useState(() =>
+    hasInitialSession
+      ? initialUser
+        ? "authenticated"
+        : "unauthenticated"
+      : "loading",
+  );
 
   const persistAuth = useCallback((nextAuth) => {
     setAuth(nextAuth);
@@ -53,6 +63,10 @@ export default function AuthProvider({ children }) {
   );
 
   useEffect(() => {
+    if (hasInitialSession) {
+      return undefined;
+    }
+
     let ignore = false;
 
     async function hydrateSession() {
@@ -70,7 +84,7 @@ export default function AuthProvider({ children }) {
     return () => {
       ignore = true;
     };
-  }, [fetchSession, persistAuth]);
+  }, [fetchSession, hasInitialSession, persistAuth]);
 
   const login = useCallback(
     async ({ email, password }) => {
