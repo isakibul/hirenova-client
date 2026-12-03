@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestJson } from "@lib/clientApi";
+import { acquireRealtimeSocket } from "@lib/realtime";
 import { formatDateTime, getRecordId } from "@lib/ui";
 import {
   countUnreadNotifications,
@@ -75,6 +76,46 @@ export default function NotificationsMenu({ currentUserId = "", enabled = false 
       method: "PATCH",
     }).catch(() => undefined);
   }
+
+  useEffect(() => {
+    if (!enabled || !currentUserId) {
+      return undefined;
+    }
+
+    const realtime = acquireRealtimeSocket();
+    if (!realtime) {
+      return undefined;
+    }
+
+    const { socket } = realtime;
+
+    function handleNewNotification(payload) {
+      const incoming = payload?.notification;
+      const incomingId = getRecordId(incoming);
+      if (!incoming || !incomingId) {
+        return;
+      }
+
+      let wasAdded = false;
+      setNotifications((current) => {
+        if (current.some((item) => getRecordId(item) === incomingId)) {
+          return current;
+        }
+        wasAdded = true;
+        return [incoming, ...current].slice(0, 6);
+      });
+
+      if (wasAdded && !incoming.readAt) {
+        setUnreadCount((current) => current + 1);
+      }
+    }
+
+    socket.on("notification:new", handleNewNotification);
+    return () => {
+      socket.off("notification:new", handleNewNotification);
+      realtime.release();
+    };
+  }, [currentUserId, enabled]);
 
   useEffect(() => {
     if (!enabled) {
