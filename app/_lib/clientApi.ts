@@ -4,6 +4,8 @@ import { getApiMessage } from "./ui";
 
 let memoryAccessToken = "";
 let memoryCsrfToken = "";
+let memoryCsrfFetchedAt = 0;
+const csrfCacheTtlMs = 50 * 60 * 1000;
 const authStorageKey = "hirenova-auth";
 const unsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const defaultTimeoutMs = 10_000;
@@ -40,6 +42,7 @@ export function setMemoryAccessToken(accessToken = "") {
 
 export function setMemoryCsrfToken(csrfToken = "") {
   memoryCsrfToken = csrfToken;
+  memoryCsrfFetchedAt = csrfToken ? Date.now() : 0;
 }
 
 function getRequestTimeoutMs() {
@@ -105,8 +108,12 @@ async function requestWithAxios(path, config = {}) {
   }
 }
 
-async function getCsrfToken() {
-  if (memoryCsrfToken) {
+async function getCsrfToken(forceRefresh = false) {
+  if (
+    !forceRefresh &&
+    memoryCsrfToken &&
+    Date.now() - memoryCsrfFetchedAt < csrfCacheTtlMs
+  ) {
     return memoryCsrfToken;
   }
 
@@ -120,6 +127,7 @@ async function getCsrfToken() {
   }
 
   memoryCsrfToken = body.data?.csrfToken ?? "";
+  memoryCsrfFetchedAt = memoryCsrfToken ? Date.now() : 0;
   return memoryCsrfToken;
 }
 
@@ -145,7 +153,9 @@ export async function backendFetch(path, init = {}) {
     setHeader(headers, "Authorization", `Bearer ${accessToken}`);
   }
 
-  if (csrf !== false && isUnsafeMethod(method)) {
+  const useCsrf = csrf !== false && isUnsafeMethod(method);
+
+  if (useCsrf) {
     setHeader(headers, "X-CSRF-Token", await getCsrfToken());
   }
 
@@ -157,13 +167,32 @@ export async function backendFetch(path, init = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  return requestWithAxios(getBackendPath(path), {
+  const requestUrl = getBackendPath(path);
+  const axiosConfig = {
     data: body,
     headers,
     method,
     signal: fetchInit.signal,
     withCredentials: fetchInit.credentials !== "omit",
-  });
+  };
+
+  const response = await requestWithAxios(requestUrl, axiosConfig);
+
+  if (
+    useCsrf &&
+    response.status === 401 &&
+    getApiMessage(response.data ?? {}, "").toLowerCase().includes("csrf")
+  ) {
+    const refreshedToken = await getCsrfToken(true);
+    const retryHeaders = { ...headers, "X-CSRF-Token": refreshedToken };
+
+    return requestWithAxios(requestUrl, {
+      ...axiosConfig,
+      headers: retryHeaders,
+    });
+  }
+
+  return response;
 }
 
 export async function requestBackendJson(

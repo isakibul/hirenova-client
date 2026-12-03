@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { requestBackendJson, setMemoryAccessToken } from "@lib/clientApi";
+import { requestBackendJson, setMemoryAccessToken, setMemoryCsrfToken } from "@lib/clientApi";
 import { removeStorageItem } from "@lib/storage";
 const AuthContext = createContext(null);
 const authStorageKey = "hirenova-auth";
@@ -85,12 +85,15 @@ export default function AuthProvider({ children }) {
   );
 
   const logout = useCallback(async () => {
-    persistAuth({ accessToken: "", user: null });
-
-    await requestBackendJson("/auth/logout", {
-      method: "POST",
-      body: JSON.stringify({}),
-    }).catch(() => undefined);
+    try {
+      await requestBackendJson("/auth/logout", {
+        method: "POST",
+        body: JSON.stringify({}),
+      }).catch(() => undefined);
+    } finally {
+      setMemoryCsrfToken("");
+      persistAuth({ accessToken: "", user: null });
+    }
   }, [persistAuth]);
 
   const value = useMemo(
