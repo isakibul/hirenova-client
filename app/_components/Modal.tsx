@@ -18,6 +18,11 @@ export default function Modal({
   position = "center",
 }) {
   const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (openModalCount === 0) {
@@ -58,9 +63,9 @@ export default function Modal({
     }
 
     function handleKeyDown(event) {
-      if (event.key === "Escape" && onClose) {
+      if (event.key === "Escape" && onCloseRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -89,20 +94,21 @@ export default function Modal({
     }
 
     const firstFocusableElement = getFocusableElements()[0];
-    window.setTimeout(() => {
+    const focusTimer = window.setTimeout(() => {
       (firstFocusableElement ?? panel)?.focus();
     }, 0);
 
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
 
       if (previousActiveElement instanceof HTMLElement) {
         previousActiveElement.focus();
       }
     };
-  }, [onClose]);
+  }, []);
 
   const alignment =
     position === "top"
