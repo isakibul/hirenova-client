@@ -57,6 +57,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  output: "standalone",
   outputFileTracingRoot: __dirname,
   async rewrites() {
     return [
