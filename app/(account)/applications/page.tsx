@@ -1,5 +1,6 @@
 "use client";
 
+import ConfirmDialog from "@components/ConfirmDialog";
 import Icon from "@components/Icon";
 import { CardListSkeleton, MetricSkeleton } from "@components/Skeleton";
 import StatusNotice from "@components/StatusNotice";
@@ -18,6 +19,9 @@ export default function ApplicationsPage() {
   const [applications, setApplications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [pendingWithdraw, setPendingWithdraw] = useState(null);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   useEffect(() => {
     async function loadApplications() {
@@ -42,6 +46,37 @@ export default function ApplicationsPage() {
 
     void loadApplications();
   }, []);
+
+  async function handleConfirmWithdraw() {
+    const applicationId = pendingWithdraw?.id ?? pendingWithdraw?._id;
+    if (!applicationId) {
+      return;
+    }
+
+    setIsWithdrawing(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(
+        `/applications/${applicationId}`,
+        { method: "DELETE" },
+        "Unable to withdraw application.",
+      );
+      setApplications((current) =>
+        current.filter((item) => (item.id ?? item._id) !== applicationId),
+      );
+      setPendingWithdraw(null);
+      setNotice("Application withdrawn.");
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to withdraw application.",
+      );
+    } finally {
+      setIsWithdrawing(false);
+    }
+  }
 
   const activeCount = applications.filter(
     (application) => !["rejected", "hired"].includes(application.status),
@@ -84,6 +119,7 @@ export default function ApplicationsPage() {
         </div>
 
         <StatusNotice>{error}</StatusNotice>
+        <StatusNotice tone="success">{notice}</StatusNotice>
 
         <div className="mt-6 grid items-stretch gap-4 md:grid-cols-2">
           {isLoading ? (
@@ -102,37 +138,75 @@ export default function ApplicationsPage() {
             applications.map((application) => {
               const job = application.job ?? {};
               const jobId = job._id ?? job.id;
-
-              const CardTag = jobId ? Link : "div";
-              const cardProps = jobId ? { href: `/jobs/${jobId}` } : {};
+              const applicationId = application.id ?? application._id;
+              const canWithdraw = ["submitted", "reviewing"].includes(
+                application.status ?? "submitted",
+              );
 
               return (
-                <CardTag
-                  key={application.id ?? application._id}
-                  {...cardProps}
-                  className="site-border site-card block h-full rounded-lg border p-5 transition hover:border-[var(--site-accent)]"
+                <article
+                  key={applicationId}
+                  className="site-border site-card flex h-full flex-col justify-between gap-4 rounded-lg border p-5 transition hover:border-[var(--site-accent)]"
                 >
-                  <div className="grid gap-4 md:grid-cols-[1fr_180px] md:items-start">
+                  <div className="grid gap-4 md:grid-cols-[1fr_140px] md:items-start">
                     <div>
-                      <p className={jobId ? "site-link text-lg font-semibold" : "text-lg font-semibold"}>
-                        {job.title ?? "Untitled job"}
-                      </p>
+                      {jobId ? (
+                        <Link
+                          href={`/jobs/${jobId}`}
+                          className="site-link text-lg font-semibold hover:text-(--site-accent)"
+                        >
+                          {job.title ?? "Untitled job"}
+                        </Link>
+                      ) : (
+                        <p className="text-lg font-semibold">
+                          {job.title ?? "Untitled job"}
+                        </p>
+                      )}
                       <p className="site-muted mt-1 text-sm">
                         {job.location ?? "Location not set"} · Applied{" "}
                         {formatDate(application.createdAt)}
                       </p>
                     </div>
-                  <span
-                      className={`rounded-md border px-3 py-2 text-center text-xs font-semibold ${getStatusClass(application.status)}`}
+                    <span
+                      className={`rounded-md border px-3 py-2 text-center text-xs font-semibold capitalize ${getStatusClass(application.status)}`}
                     >
                       {application.status ?? "submitted"}
                     </span>
                   </div>
-                </CardTag>
+
+                  {canWithdraw ? (
+                    <div className="site-border flex items-center justify-end border-t pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setPendingWithdraw(application)}
+                        className="site-border site-field inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50"
+                      >
+                        Withdraw Application
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
               );
             })
           )}
         </div>
+
+        {pendingWithdraw ? (
+          <ConfirmDialog
+            title="Withdraw application?"
+            icon="trash"
+            tone="danger"
+            confirmLabel="Withdraw"
+            pendingLabel="Withdrawing"
+            isPending={isWithdrawing}
+            onCancel={() => setPendingWithdraw(null)}
+            onConfirm={handleConfirmWithdraw}
+          >
+            Withdraw your application for{" "}
+            <strong>{pendingWithdraw.job?.title ?? "this role"}</strong>? You
+            can re-apply later if the role is still open.
+          </ConfirmDialog>
+        ) : null}
       </div>
     </section>
   );
