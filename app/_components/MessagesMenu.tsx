@@ -78,26 +78,46 @@ export default function MessagesMenu({
   }, []);
 
   const playMessageSound = useCallback(() => {
-    if (!soundReadyRef.current || !audioContextRef.current) {
+    if (typeof window === "undefined") {
       return;
     }
 
-    const context = audioContextRef.current;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const startAt = context.currentTime;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) {
+      return;
+    }
 
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(880, startAt);
-    oscillator.frequency.setValueAtTime(660, startAt + 0.09);
-    gain.gain.setValueAtTime(0.0001, startAt);
-    gain.gain.exponentialRampToValueAtTime(0.08, startAt + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.22);
+    const context = audioContextRef.current ?? new AudioContext();
+    audioContextRef.current = context;
 
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start(startAt);
-    oscillator.stop(startAt + 0.24);
+    const triggerTone = () => {
+      try {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const startAt = context.currentTime;
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(880, startAt);
+        oscillator.frequency.setValueAtTime(660, startAt + 0.09);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.1, startAt + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.24);
+
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + 0.26);
+      } catch {
+        // Ignore audio playback errors if autoplay is blocked.
+      }
+    };
+
+    if (context.state === "suspended") {
+      context.resume().then(triggerTone).catch(() => undefined);
+      return;
+    }
+
+    triggerTone();
   }, []);
 
   const rememberUnreadState = useCallback(
@@ -120,19 +140,27 @@ export default function MessagesMenu({
   );
 
   const updateConversation = useCallback(
-    (updatedConversation) => {
+    (updatedConversation, { allowSound = true } = {}) => {
       if (!updatedConversation) {
         return;
       }
 
+      const updatedId = getRecordId(updatedConversation);
+      const isViewingThisChat =
+        isOpenRef.current && selectedIdRef.current === updatedId;
+
+      if (allowSound && updatedConversation.isUnread && !isViewingThisChat) {
+        playMessageSound();
+      }
+
       setConversations((current) => {
         const nextConversations = upsertConversation(current, updatedConversation);
-
-        rememberUnreadState(nextConversations);
+        unreadSignatureRef.current = getUnreadSignature(nextConversations);
+        hasLoadedUnreadRef.current = true;
         return nextConversations;
       });
     },
-    [rememberUnreadState],
+    [playMessageSound],
   );
 
   const removeConversation = useCallback(
@@ -268,7 +296,7 @@ export default function MessagesMenu({
         getConversation(updatedId)
           .then((body) => {
             if (body?.data) {
-              updateConversation(body.data);
+              updateConversation(body.data, { allowSound: false });
             }
           })
           .catch(() => undefined);
@@ -287,25 +315,35 @@ export default function MessagesMenu({
       }
     }
 
+    function handleFocus() {
+      void refreshInitialConversations({ allowSound: true });
+    }
+
     function handleConnect() {
-      void refreshInitialConversations();
+      void refreshInitialConversations({ allowSound: hasLoadedUnreadRef.current });
     }
 
     socket.on("connect", handleConnect);
     socket.on("conversation:updated", handleConversationUpdated);
     socket.on("conversation:deleted", handleConversationDeleted);
     document.addEventListener("visibilitychange", handleVisibleAgain);
-    if (socket.connected) {
-      void refreshInitialConversations();
-    }
+    window.addEventListener("focus", handleFocus);
+
+    // Always hydrate unread count on mount and keep a lightweight fallback poll
+    void refreshInitialConversations({ allowSound: false });
+    const intervalId = window.setInterval(() => {
+      void refreshInitialConversations({ allowSound: true });
+    }, 15000);
 
     return () => {
       ignore = true;
+      window.clearInterval(intervalId);
       socket.off("connect", handleConnect);
       socket.off("conversation:updated", handleConversationUpdated);
       socket.off("conversation:deleted", handleConversationDeleted);
       realtime.release();
       document.removeEventListener("visibilitychange", handleVisibleAgain);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [
     accessToken,
