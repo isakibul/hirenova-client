@@ -1,4 +1,3 @@
-import { queryDummyJobs } from "@lib/dummyJobs";
 import { requestServerBackend } from "@lib/serverApi";
 import { toSearchParams } from "@lib/url";
 
@@ -86,38 +85,10 @@ export default async function JobsPage({ searchParams }) {
       sort_by: sortBy,
       sort_type: sortType,
   });
-  const backendJobs = result.ok ? (result.body.data ?? []) : [];
-  const hasFilters = Boolean(
-    search ||
-      location ||
-      skills ||
-      selectedJobTypes.length ||
-      minSalary ||
-      maxSalary ||
-      minExperience ||
-      maxExperience ||
-      author,
-  );
-  let useDemoFallback = !result.ok;
-
-  if (result.ok && backendJobs.length === 0) {
-    if (!hasFilters) {
-      useDemoFallback = true;
-    } else {
-      const dbCheck = await getJobs({ limit: 1, page: 1 });
-      useDemoFallback = !dbCheck.ok || (dbCheck.body.data ?? []).length === 0;
-    }
-  }
-
-  const fallbackPayload = useDemoFallback
-    ? queryDummyJobs(jobsQuery, sortValue)
-    : null;
-  const jobs = fallbackPayload ? fallbackPayload.data : backendJobs;
-  const pagination = fallbackPayload
-    ? fallbackPayload.pagination
-    : result.body.pagination;
-  const initialBody = fallbackPayload ? fallbackPayload : result.body;
-  const initialOk = fallbackPayload ? true : result.ok;
+  const jobs = result.ok ? (result.body.data ?? []) : [];
+  const pagination = result.body.pagination;
+  const initialBody = result.body;
+  const initialOk = result.ok;
 
   return (
     <section className="site-section pb-14 pt-6 md:pb-16 md:pt-8">
@@ -127,7 +98,6 @@ export default async function JobsPage({ searchParams }) {
           initialPagination={pagination}
           initialBody={initialBody}
           initialOk={initialOk}
-          initialIsDemoData={useDemoFallback}
           initialQuery={jobsQuery}
           initialSortValue={sortValue}
           initialSmartMatch={smartMatch}

@@ -4,7 +4,6 @@ import FormattedText from "@components/FormattedText";
 import Icon from "@components/Icon";
 import SkeletonBlock from "@components/Skeleton";
 import { backendFetch } from "@lib/clientApi";
-import { getDummyJobById } from "@lib/dummyJobs";
 import {
   formatExperience,
   formatJobType,
@@ -21,8 +20,7 @@ export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
   const [copiedId, setCopiedId] = useState("");
   const [showApplyBoxId, setShowApplyBoxId] = useState("");
   const selectedId = job?.id ?? job?._id ?? "";
-  const isDummy = Boolean(job?.isDemo || getDummyJobById(selectedId));
-  const hasCachedEntry = Boolean(selectedId) && (isDummy || selectedId in jobCache);
+  const hasCachedEntry = Boolean(selectedId) && selectedId in jobCache;
 
   useEffect(() => {
     if (!selectedId || hasCachedEntry) {
@@ -81,7 +79,7 @@ export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
     );
   }
 
-  const fetchedJob = !isDummy && selectedId in jobCache ? jobCache[selectedId] : null;
+  const fetchedJob = selectedId in jobCache ? jobCache[selectedId] : null;
   const isFetching = Boolean(selectedId) && !hasCachedEntry;
   const activeJob = fetchedJob
     ? {
@@ -94,7 +92,7 @@ export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
 
   const company = activeJob.company;
   const companyId = company?.id ?? activeJob.author;
-  const companyHref = companyId && !isDummy ? `/companies/${companyId}` : "";
+  const companyHref = companyId ? `/companies/${companyId}` : "";
   const jobStatus = getJobStatus(activeJob);
   const isClosed = jobStatus !== "Open Role";
   const skills = activeJob.skillsRequired ?? [];

@@ -4,7 +4,6 @@ import Icon from "@components/Icon";
 import { useAuth } from "@components/auth/AuthProvider";
 import SelectField from "@components/forms/SelectField";
 import { backendFetch } from "@lib/clientApi";
-import { queryDummyJobs } from "@lib/dummyJobs";
 import { getApiMessage } from "@lib/ui";
 import { toSearchParams } from "@lib/url";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -70,7 +69,6 @@ export default function JobsBrowser({
   initialPagination,
   initialBody,
   initialOk,
-  initialIsDemoData = false,
   initialQuery,
   initialSortValue,
   initialSmartMatch,
@@ -94,7 +92,6 @@ export default function JobsBrowser({
     pagination: initialPagination,
     body: initialBody,
     isOk: initialOk,
-    isDemoData: initialIsDemoData,
     query: initialQuery,
     sortValue: initialSortValue,
     smartMatch: initialSmartMatch,
@@ -152,68 +149,25 @@ export default function JobsBrowser({
       buildBrowserUrl(cleanedQuery, nextSortValue, nextSmartMatch),
     );
 
-    if (browserState.isDemoData) {
-      const demoResult = queryDummyJobs(cleanedQuery, nextSortValue);
-      setBrowserState((current) => ({
-        ...current,
-        jobs: demoResult.data,
-        pagination: demoResult.pagination,
-        body: demoResult,
-        isOk: true,
-        isLoading: false,
-        isLoadingMore: false,
-      }));
-      return;
-    }
-
     try {
       const result = await fetchJobs(cleanedQuery, nextSortValue);
-      const hasAnyFilter = Boolean(
-        cleanedQuery.search ||
-          cleanedQuery.location ||
-          cleanedQuery.skills ||
-          cleanedQuery.job_type ||
-          cleanedQuery.min_salary ||
-          cleanedQuery.max_salary ||
-          cleanedQuery.min_experience ||
-          cleanedQuery.max_experience,
-      );
-      const shouldFallbackToDemo =
-        !result.ok || (!hasAnyFilter && (result.body.data ?? []).length === 0);
-
-      if (shouldFallbackToDemo) {
-        const demoResult = queryDummyJobs(cleanedQuery, nextSortValue);
-        setBrowserState((current) => ({
-          ...current,
-          jobs: demoResult.data,
-          pagination: demoResult.pagination,
-          body: demoResult,
-          isOk: true,
-          isDemoData: true,
-          isLoading: false,
-          isLoadingMore: false,
-        }));
-        return;
-      }
 
       setBrowserState((current) => ({
         ...current,
-        jobs: result.body.data ?? [],
-        pagination: result.body.pagination,
-        body: result.body,
-        isOk: true,
+        jobs: result.ok ? (result.body.data ?? []) : [],
+        pagination: result.ok ? result.body.pagination : undefined,
+        body: result.ok ? result.body : { message: result.message },
+        isOk: result.ok,
         isLoading: false,
         isLoadingMore: false,
       }));
     } catch {
-      const demoResult = queryDummyJobs(cleanedQuery, nextSortValue);
       setBrowserState((current) => ({
         ...current,
-        jobs: demoResult.data,
-        pagination: demoResult.pagination,
-        body: demoResult,
-        isOk: true,
-        isDemoData: true,
+        jobs: [],
+        pagination: undefined,
+        body: { message: "Unable to load jobs right now." },
+        isOk: false,
         isLoading: false,
         isLoadingMore: false,
       }));
@@ -349,27 +303,6 @@ export default function JobsBrowser({
 
     isLoadingMoreRef.current = true;
     setBrowserState((current) => ({ ...current, isLoadingMore: true }));
-
-    if (browserState.isDemoData) {
-      const demoResult = queryDummyJobs(
-        { ...browserState.query, page: nextPage },
-        browserState.sortValue,
-      );
-      setBrowserState((current) => {
-        const knownIds = new Set(current.jobs.map((job) => job.id));
-        const nextJobs = demoResult.data.filter((job) => !knownIds.has(job.id));
-        return {
-          ...current,
-          jobs: [...current.jobs, ...nextJobs],
-          pagination: demoResult.pagination,
-          body: demoResult,
-          isOk: true,
-          isLoadingMore: false,
-        };
-      });
-      isLoadingMoreRef.current = false;
-      return;
-    }
 
     try {
       const result = await fetchJobs(

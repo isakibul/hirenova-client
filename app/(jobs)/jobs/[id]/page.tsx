@@ -1,6 +1,5 @@
 import FormattedText from "@components/FormattedText";
 import Icon from "@components/Icon";
-import { getDummyJobById } from "@lib/dummyJobs";
 import { requestServerBackend } from "@lib/serverApi";
 import { formatDate } from "@lib/ui";
 import Link from "next/link";
@@ -15,15 +14,6 @@ import {
 } from "@lib/jobDisplay";
 
 async function getJob(id) {
-    const dummyJob = getDummyJobById(id);
-    if (dummyJob) {
-        return {
-            ok: true,
-            status: 200,
-            body: { data: dummyJob },
-        };
-    }
-
     const result = await requestServerBackend(`/jobs/${id}`);
 
     if (result.ok && result.body.data && !result.body.data.company && result.body.data.author) {

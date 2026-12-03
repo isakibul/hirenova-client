@@ -1,18 +1,11 @@
 import Icon from "@components/Icon";
-import { queryDummyJobs } from "@lib/dummyJobs";
 import { requestServerBackend } from "@lib/serverApi";
 import Link from "next/link";
 import HomeSearchBar from "./HomeSearchBar";
 
 async function getTotalRolesCount() {
   const result = await requestServerBackend("/jobs?limit=1&page=1");
-  const total = result.ok ? result.body.pagination?.totalItems : 0;
-
-  if (total > 0) {
-    return total;
-  }
-
-  return queryDummyJobs({ limit: 1, page: 1 }).pagination.totalItems;
+  return result.ok ? (result.body.pagination?.totalItems ?? 0) : 0;
 }
 
 export default async function Home() {
@@ -65,7 +58,11 @@ export default async function Home() {
             href="/jobs"
             className="site-button inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5"
           >
-            <span>Browse All {totalCount}+ Open Jobs</span>
+            <span>
+              {totalCount > 0
+                ? `Browse All ${totalCount}+ Open Jobs`
+                : "Browse Open Jobs"}
+            </span>
             <span aria-hidden="true">→</span>
           </Link>
           <Link
@@ -80,7 +77,7 @@ export default async function Home() {
         <div className="site-border mx-auto mt-10 grid max-w-3xl grid-cols-3 divide-x divide-(--site-border) rounded-2xl border py-4 text-center">
           <div className="px-3">
             <p className="text-xl font-bold tracking-tight sm:text-2xl">
-              {totalCount}+
+              {totalCount > 0 ? `${totalCount}+` : "0"}
             </p>
             <p className="site-muted mt-0.5 text-[11px] font-medium sm:text-xs">
               Active Roles

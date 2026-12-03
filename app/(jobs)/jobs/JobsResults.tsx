@@ -179,14 +179,14 @@ export default function JobsResults({
     setSelectedJobId(jobId);
   }
 
-  async function handleToggleSave(jobId, isDemo) {
+  async function handleToggleSave(jobId) {
     if (!jobId) {
       return;
     }
 
     setSavedIds((prev) => ({ ...prev, [jobId]: !prev[jobId] }));
 
-    if (!isDemo && isAuthenticated) {
+    if (isAuthenticated) {
       try {
         await requestJson(
           `/jobs/${jobId}/save`,
@@ -331,7 +331,7 @@ export default function JobsResults({
                         type="button"
                         onClick={(event) => {
                           event.stopPropagation();
-                          void handleToggleSave(jobId, Boolean(job.isDemo));
+                          void handleToggleSave(jobId);
                         }}
                         aria-label={isSaved ? "Remove saved job" : "Save job"}
                         aria-pressed={isSaved}
