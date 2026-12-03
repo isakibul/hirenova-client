@@ -156,30 +156,21 @@ export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
 
         {/* Action Row: Apply + Bookmark + Share */}
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
-          {isDummy ? (
-            <Link
-              href={`/jobs/${selectedId}`}
-              className="site-button inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition"
-            >
-              <span>Apply now</span>
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() =>
-                setShowApplyBoxId((current) =>
-                  current === selectedId ? "" : selectedId,
-                )
-              }
-              className="site-button inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition"
-            >
-              <span>{isApplyExpanded ? "Hide apply form" : "Apply now"}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() =>
+              setShowApplyBoxId((current) =>
+                current === selectedId ? "" : selectedId,
+              )
+            }
+            className="site-button inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition"
+          >
+            <span>{isApplyExpanded ? "Hide apply form" : "Apply now"}</span>
+          </button>
 
           <button
             type="button"
-            onClick={() => onToggleSave?.(selectedId, isDummy)}
+            onClick={() => onToggleSave?.(selectedId)}
             aria-label={isSaved ? "Saved job" : "Save job"}
             aria-pressed={isSaved}
             title={isSaved ? "Saved" : "Save job"}
@@ -211,7 +202,7 @@ export default function JobPreviewPane({ job, isSaved, onToggleSave }) {
           </Link>
         </div>
 
-        {isApplyExpanded && !isDummy ? (
+        {isApplyExpanded ? (
           <div className="site-border mt-4 border-t pt-4">
             <JobActions key={selectedId} jobId={selectedId} isClosed={isClosed} />
           </div>
