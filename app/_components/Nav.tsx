@@ -123,15 +123,21 @@ export default function Nav() {
 
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {canOpenPanel ? (
-              <Link
-                href="/dashboard"
-                className="site-badge hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 sm:inline-flex"
-              >
-                <Icon name="chart" />
-                <span>{panelLabel}</span>
-              </Link>
+              <>
+                <Link
+                  href="/dashboard"
+                  className="site-badge hidden h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition hover:opacity-90 sm:inline-flex"
+                >
+                  <Icon name="chart" />
+                  <span>{panelLabel}</span>
+                </Link>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-5 w-px bg-(--site-border) sm:block"
+                />
+              </>
             ) : null}
             <NotificationsMenu enabled={isAuthenticated} currentUserId={user?.id} />
             <MessagesMenu
