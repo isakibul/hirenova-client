@@ -21,6 +21,7 @@ import {
   buildPayload,
   canManagePrivilegedUser,
   emptyForm,
+  formatRole,
   getRoleOptionsForUser as resolveRoleOptionsForUser,
   roles,
   validateUserForm,
