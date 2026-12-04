@@ -96,7 +96,7 @@ function ConversationHeader({
           <p className="font-semibold">
             {selectedOther
               ? getDisplayName(selectedOther)
-              : "Select a conversation"}
+              : "No conversation selected"}
           </p>
         )}
         {selectedOther ? (
@@ -134,8 +134,16 @@ function MessageThread({ currentUserId, messagesPanelRef, selectedConversation }
       className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4"
     >
       {!selectedConversation ? (
-        <div className="site-muted text-sm">
-          Choose a conversation to start chatting.
+        <div className="flex h-full flex-col items-center justify-center text-center">
+          <div className="site-badge inline-flex h-10 w-10 items-center justify-center rounded-xl">
+            <Icon name="message" />
+          </div>
+          <p className="mt-3 text-sm font-semibold">
+            No conversation selected
+          </p>
+          <p className="site-muted mt-1 text-xs">
+            Choose a conversation from the left to start chatting.
+          </p>
         </div>
       ) : selectedConversation.messages?.length ? (
         selectedConversation.messages.map((message) => {
@@ -175,20 +183,35 @@ function MessageComposer({
   onSend,
   selectedConversation,
 }) {
+  if (!selectedConversation) {
+    return null;
+  }
+
   return (
     <form onSubmit={onSend} className="border-t border-(--site-border) p-3">
       <div className="flex gap-2">
         <textarea
           value={draft}
           onChange={(event) => onDraftChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              if (!isSending && draft.trim()) {
+                event.currentTarget.form?.requestSubmit();
+              }
+            }
+          }}
           className="site-field min-h-11 flex-1 resize-none rounded-md border px-3 py-2 text-sm focus:outline-none"
           maxLength={3000}
-          placeholder="Write a message..."
-          disabled={!selectedConversation}
+          placeholder="Write a message... (Enter to send)"
         />
         <button
           type="submit"
-          disabled={isSending || !selectedConversation || !draft.trim()}
+          disabled={isSending || !draft.trim()}
           className="site-button inline-flex min-w-16 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60"
         >
           {isSending ? (
