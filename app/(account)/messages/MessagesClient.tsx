@@ -296,7 +296,7 @@ export default function MessagesClient({ currentUserId, accessToken = "" }) {
           </div>
         ) : null}
 
-        <div className="grid h-[calc(100vh-5.5rem)] min-h-[620px] gap-4 lg:grid-cols-[340px_1fr]">
+        <div className="grid h-[calc(100dvh-6.25rem)] min-h-[460px] gap-4 lg:grid-cols-[340px_1fr]">
           <aside className="site-border site-card overflow-hidden rounded-lg border">
             <div className="site-panel border-b border-[var(--site-border)] px-4 py-3">
               <p className="text-sm font-semibold">Conversations</p>
