@@ -288,8 +288,8 @@ export default function MessagesClient({ currentUserId, accessToken = "" }) {
   );
 
   return (
-    <section className="p-4">
-      <div>
+    <section className="site-section py-4">
+      <div className="site-container">
         {error ? (
           <div className="site-danger mb-4 rounded-lg border px-4 py-3 text-sm">
             {error}
