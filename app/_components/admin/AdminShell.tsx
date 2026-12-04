@@ -176,9 +176,9 @@ export default function AdminShell({ children }) {
   );
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      {/* Full-width Top Navbar */}
-      <header className="site-border sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-(--site-nav) px-4 backdrop-blur-md md:px-6">
+    <div className="min-h-screen w-full">
+      {/* Full-width Fixed Top Navbar */}
+      <header className="site-border fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-3 border-b bg-(--site-nav) px-4 backdrop-blur-md md:px-6">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -339,14 +339,12 @@ export default function AdminShell({ children }) {
         </div>
       ) : null}
 
-      {/* Body: Sidebar + Main Content */}
-      <div className="flex flex-1">
-        <aside className="site-border site-card sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 border-r lg:block">
-          {sidebarNavContent}
-        </aside>
+      {/* Fixed Desktop Sidebar + Main Content */}
+      <aside className="site-border site-card fixed top-16 bottom-0 left-0 z-20 hidden w-64 border-r lg:block">
+        {sidebarNavContent}
+      </aside>
 
-        <div className="min-w-0 flex-1">{children}</div>
-      </div>
+      <div className="min-w-0 pt-16 lg:pl-64">{children}</div>
     </div>
   );
 }
