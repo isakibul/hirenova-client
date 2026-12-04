@@ -8,6 +8,7 @@ import {
   emailError,
   required,
 } from "@lib/formValidation";
+import { isPanelRole } from "@lib/adminRoutes";
 import { getCaughtErrorMessage } from "@lib/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -40,15 +41,18 @@ export default function LoginForm() {
     }
     setIsSubmitting(true);
     try {
-      await login({
+      const session = await login({
         email: form.email,
         password: form.password,
       });
       const nextPath = searchParams.get("next");
+      const defaultPath = isPanelRole(session?.user?.role)
+        ? "/dashboard"
+        : "/jobs";
       router.push(
         nextPath?.startsWith("/") && !nextPath.startsWith("//")
           ? nextPath
-          : "/jobs",
+          : defaultPath,
       );
       router.refresh();
     } catch (caughtError) {

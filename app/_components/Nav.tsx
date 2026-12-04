@@ -1,5 +1,6 @@
 "use client";
 import { useAuth } from "@components/auth/AuthProvider";
+import { getPanelLabel, isAdminWorkspacePath, isPanelRole } from "@lib/adminRoutes";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -44,77 +45,35 @@ export default function Nav() {
   const [profileOpenKey, setProfileOpenKey] = useState("");
   const profileMenuRef = useRef(null);
   const userRole = getUserRole(user?.role);
-  const roleMenuItems =
-    userRole === "admin" || userRole === "superadmin"
+  const canOpenPanel = isAuthenticated && isPanelRole(userRole);
+  const panelLabel = getPanelLabel(userRole);
+  const roleMenuItems = canOpenPanel
+    ? [
+        {
+          label: `Switch to ${panelLabel}`,
+          href: "/dashboard",
+          icon: "chart",
+        },
+      ]
+    : userRole === "jobseeker"
       ? [
           {
-            label: "Dashboard",
-            href: "/dashboard",
-            icon: "chart",
-          },
-          {
-            label: "Manage Jobs",
-            href: "/manage-jobs",
+            label: "My Jobs",
+            href: "/my-jobs",
             icon: "briefcase",
           },
           {
-            label: "Job Seekers",
-            href: "/candidates",
-            icon: "search",
+            label: "Applications",
+            href: "/applications",
+            icon: "file",
           },
           {
-            label: "Manage Users",
-            href: "/manage-users",
-            icon: "user",
-          },
-          {
-            label: "Manage Newsletter",
-            href: "/manage-newsletter",
-            icon: "mail",
-          },
-          {
-            label: "System Monitor",
-            href: "/system-monitor",
-            icon: "chart",
+            label: "Saved Jobs",
+            href: "/saved-jobs",
+            icon: "bell",
           },
         ]
-      : userRole === "employer"
-        ? [
-            {
-              label: "Dashboard",
-              href: "/dashboard",
-              icon: "chart",
-            },
-            {
-              label: "Manage Jobs",
-              href: "/manage-jobs",
-              icon: "briefcase",
-            },
-            {
-              label: "Job Seekers",
-              href: "/candidates",
-              icon: "search",
-            },
-          ]
-        : userRole === "jobseeker"
-          ? [
-              {
-                label: "My Jobs",
-                href: "/my-jobs",
-                icon: "briefcase",
-              },
-              {
-                label: "Applications",
-                href: "/applications",
-                icon: "file",
-              },
-              {
-                label: "Saved Jobs",
-                href: "/saved-jobs",
-                icon: "bell",
-              },
-            ]
-          : [];
+      : [];
   const userEmail = user?.email;
   const userName = user?.username || user?.name;
   const displayName =
@@ -151,6 +110,10 @@ export default function Nav() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [closeProfileMenu, isProfileOpen]);
+  if (isAdminWorkspacePath(pathname)) {
+    return null;
+  }
+
   return (
     <header className="site-border sticky top-0 z-20 border-b bg-(--site-nav) py-4 backdrop-blur-md">
       <div className="site-section">
@@ -161,6 +124,15 @@ export default function Nav() {
           </div>
 
           <div className="flex items-center gap-3">
+            {canOpenPanel ? (
+              <Link
+                href="/dashboard"
+                className="site-badge hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition hover:opacity-90 sm:inline-flex"
+              >
+                <Icon name="chart" />
+                <span>{panelLabel}</span>
+              </Link>
+            ) : null}
             <NotificationsMenu enabled={isAuthenticated} currentUserId={user?.id} />
             <MessagesMenu
               enabled={isAuthenticated}

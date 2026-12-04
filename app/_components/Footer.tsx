@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { isAdminWorkspacePath } from "@lib/adminRoutes";
 import { requestJson } from "@lib/clientApi";
 import Icon from "./Icon";
 import BrandLogo from "./BrandLogo";
@@ -21,7 +22,7 @@ export default function Footer() {
   const [isSubscribing, setIsSubscribing] = useState(false);
   const isMessagesPage = pathname === "/messages";
 
-  if (isMessagesPage) {
+  if (isMessagesPage || isAdminWorkspacePath(pathname)) {
     return null;
   }
 
