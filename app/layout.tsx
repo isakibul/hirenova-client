@@ -40,7 +40,7 @@ const SITE_URL =
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "HireNova - Find Your Opportunity",
+    default: "HireNova | Find Your Opportunity",
     template: "%s | HireNova",
   },
   description:
