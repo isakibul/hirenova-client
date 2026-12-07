@@ -13,6 +13,11 @@ import { getCaughtErrorMessage } from "@lib/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+const DEMO_ADMIN_EMAIL =
+  process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL || "isakibul106@gmail.com";
+const DEMO_ADMIN_PASSWORD =
+  process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD || "Pass1234";
+
 function validateLoginForm(form) {
   return {
     email: emailError(form.email),
@@ -143,6 +148,34 @@ export default function LoginForm() {
           Sign up
         </Link>
       </p>
+
+      <div className="site-border mt-4 rounded-md border border-dashed p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="site-soft text-[11px] font-semibold uppercase tracking-wide">
+            Portfolio Demo Admin
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              updateField("email", DEMO_ADMIN_EMAIL);
+              updateField("password", DEMO_ADMIN_PASSWORD);
+            }}
+            className="site-border site-accent rounded border px-2 py-0.5 text-[11px] font-semibold hover:underline cursor-pointer"
+          >
+            Use Demo Admin
+          </button>
+        </div>
+        <div className="site-muted mt-2 space-y-0.5 text-xs">
+          <div>
+            <span className="site-soft font-medium">Email:</span>{" "}
+            {DEMO_ADMIN_EMAIL}
+          </div>
+          <div>
+            <span className="site-soft font-medium">Password:</span>{" "}
+            {DEMO_ADMIN_PASSWORD}
+          </div>
+        </div>
+      </div>
     </form>
   );
 }
