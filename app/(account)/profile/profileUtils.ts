@@ -11,6 +11,46 @@ const statusLabels = {
   suspended: "Suspended",
 };
 
+export const CUSTOM_ROLE_OPTION = "__custom__";
+
+export const PREFERRED_ROLE_OPTIONS = [
+  "Frontend Developer",
+  "Backend Developer",
+  "Full Stack Developer",
+  "Software Engineer",
+  "Mobile Developer",
+  "DevOps Engineer",
+  "Cloud Engineer",
+  "Site Reliability Engineer",
+  "Data Scientist",
+  "Data Analyst",
+  "Data Engineer",
+  "Machine Learning / AI Engineer",
+  "QA / Test Engineer",
+  "Cybersecurity Engineer",
+  "Database Administrator",
+  "Embedded Systems Engineer",
+  "Game Developer",
+  "Blockchain Developer",
+  "UI/UX Designer",
+  "Product Designer",
+  "Graphic Designer",
+  "Product Manager",
+  "Project Manager",
+  "Scrum Master",
+  "Business Analyst",
+  "Digital Marketer",
+  "SEO / Content Specialist",
+  "Sales Executive",
+  "Business Development",
+  "Account Manager",
+  "HR / Recruiter",
+  "Finance / Accountant",
+  "Operations Manager",
+  "Customer Support",
+  "Technical Writer",
+];
+
 export const emptyPasswordForm = {
   currentPassword: "",
   newPassword: "",
@@ -59,6 +99,7 @@ export function getProfileForm(data = {}) {
     resumeUrl: data.resumeUrl ?? "",
     experience: typeof data.experience === "number" ? String(data.experience) : "",
     preferredLocation: data.preferredLocation ?? "",
+    preferredRole: data.preferredRole ?? "",
     companyName: data.companyName ?? "",
     companyWebsite: data.companyWebsite ?? "",
     companySize: data.companySize ?? "",
@@ -77,6 +118,7 @@ export function buildProfilePayload(form, resumeUrl = form.resumeUrl, role = "jo
     resumeUrl: resumeUrl.trim(),
     experience: form.experience === "" ? undefined : Number(form.experience),
     preferredLocation: form.preferredLocation.trim(),
+    preferredRole: (form.preferredRole ?? "").trim(),
   };
 
   if (role !== "jobseeker") {

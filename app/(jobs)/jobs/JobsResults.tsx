@@ -255,6 +255,23 @@ export default function JobsResults({
         </div>
       ) : null}
 
+      {isOk && !isLoading && shouldUseSmartMatch && body?.recommendation?.needsProfileSetup ? (
+        <div className="site-border site-panel mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs">
+          <p className="site-soft leading-5">
+            Showing all open jobs. Add your{" "}
+            <strong className="font-semibold">Preferred Role</strong> or{" "}
+            <strong className="font-semibold">Skills</strong> in your profile to
+            rank jobs by AI match percentage.
+          </p>
+          <Link
+            href="/profile"
+            className="site-button shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold"
+          >
+            Update Profile →
+          </Link>
+        </div>
+      ) : null}
+
       {/* Left Job List + Right Job Details Split View */}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,38%)_minmax(0,62%)]">
         {/* Left Column: Minimalist Job List */}

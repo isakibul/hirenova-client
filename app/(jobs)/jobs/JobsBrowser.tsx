@@ -78,8 +78,13 @@ export default function JobsBrowser({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const userPreferredRole = String(user?.preferredRole ?? "").trim();
   const isLoadingMoreRef = useRef(false);
+  const autoAppliedRoleRef = useRef("");
+  const [showAllRoles, setShowAllRoles] = useState(
+    Boolean(initialQuery.search) && !initialQuery.preferred_role,
+  );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerResetKey, setDrawerResetKey] = useState(0);
   const [searchInput, setSearchInput] = useState(initialQuery.search ?? "");
@@ -126,6 +131,28 @@ export default function JobsBrowser({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isDrawerOpen]);
+
+  useEffect(() => {
+    if (
+      status !== "authenticated" ||
+      !userPreferredRole ||
+      showAllRoles ||
+      browserState.smartMatch ||
+      browserState.query.search ||
+      browserState.query.preferred_role === userPreferredRole ||
+      autoAppliedRoleRef.current === userPreferredRole
+    ) {
+      return;
+    }
+
+    autoAppliedRoleRef.current = userPreferredRole;
+    void applyQuery(
+      { ...browserState.query, preferred_role: userPreferredRole },
+      browserState.sortValue,
+      false,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, userPreferredRole, showAllRoles, browserState.smartMatch]);
 
   async function applyQuery(nextQuery, nextSortValue, nextSmartMatch) {
     const cleanedQuery = compactObject({
@@ -289,9 +316,33 @@ export default function JobsBrowser({
     setSearchInput("");
     setLocationInput("");
     setSkillsDraft("");
+    setShowAllRoles(true);
     setDrawerResetKey((current) => current + 1);
     setIsDrawerOpen(false);
     void applyQuery({ limit: 10, page: 1 }, "createdAt:dsc", false);
+  }
+
+  function togglePreferredRoleFilter() {
+    if (!userPreferredRole) {
+      return;
+    }
+
+    const isRoleActive = browserState.query.preferred_role === userPreferredRole;
+    if (isRoleActive) {
+      setShowAllRoles(true);
+      void applyQuery(
+        { ...browserState.query, preferred_role: undefined },
+        browserState.sortValue,
+        false,
+      );
+    } else {
+      setShowAllRoles(false);
+      void applyQuery(
+        { ...browserState.query, preferred_role: userPreferredRole },
+        browserState.sortValue,
+        false,
+      );
+    }
   }
 
   async function loadMoreJobs() {
@@ -591,6 +642,26 @@ export default function JobsBrowser({
       {/* Filter Pills + More Filters Drawer + Sort */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
+          {userPreferredRole && !browserState.smartMatch ? (
+            <button
+              type="button"
+              onClick={togglePreferredRoleFilter}
+              aria-pressed={browserState.query.preferred_role === userPreferredRole}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                browserState.query.preferred_role === userPreferredRole
+                  ? "site-badge border-(--site-accent)"
+                  : "site-border site-card hover:border-(--site-accent) hover:text-(--site-accent)"
+              }`}
+              title={
+                browserState.query.preferred_role === userPreferredRole
+                  ? "Click to show all jobs"
+                  : `Filter by your preferred role: ${userPreferredRole}`
+              }
+            >
+              <Icon name="briefcase" />
+              <span>{userPreferredRole}</span>
+            </button>
+          ) : null}
           {jobTypes.map((type) => {
             const isActive = activeJobTypes.includes(type.value);
             return (

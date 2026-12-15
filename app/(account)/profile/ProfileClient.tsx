@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@components/auth/AuthProvider";
 import FieldError from "@components/forms/FieldError";
 import Icon from "@components/Icon";
 import LoadingCircle from "@components/LoadingCircle";
@@ -10,6 +11,7 @@ import { formatDate, getApiMessage as getMessage } from "@lib/ui";
 import { useCallback, useEffect, useState } from "react";
 import {
     buildProfilePayload,
+    CUSTOM_ROLE_OPTION,
     emptyPasswordForm,
     formatRole,
     formatStatus,
@@ -18,11 +20,13 @@ import {
     getProfileForm,
     getRoleSummary,
     mergeCommaList,
+    PREFERRED_ROLE_OPTIONS,
     validatePasswordForm,
     validateProfileForm,
 } from "./profileUtils";
 import ProfilePasswordPanel from "./ProfilePasswordPanel";
 export default function ProfileClient() {
+    const { refreshSession } = useAuth();
     const [profile, setProfile] = useState(null);
     const [profileForm, setProfileForm] = useState({
         username: "",
@@ -31,11 +35,13 @@ export default function ProfileClient() {
         resumeUrl: "",
         experience: "",
         preferredLocation: "",
+        preferredRole: "",
         companyName: "",
         companyWebsite: "",
         companySize: "",
         companyAbout: "",
     });
+    const [customRoleActive, setCustomRoleActive] = useState(false);
     const [passwordForm, setPasswordForm] = useState(emptyPasswordForm);
     const [profileTouched, setProfileTouched] = useState({});
     const [passwordTouched, setPasswordTouched] = useState({});
@@ -70,7 +76,10 @@ export default function ProfileClient() {
         try {
             const body = await requestJson("/auth/profile", {}, "Unable to load profile.");
             setProfile(body.data);
-            setProfileForm(getProfileForm(body.data));
+            const nextForm = getProfileForm(body.data);
+            setProfileForm(nextForm);
+            setCustomRoleActive(Boolean(nextForm.preferredRole) &&
+                !PREFERRED_ROLE_OPTIONS.includes(nextForm.preferredRole));
             setRoleRequestNote(body.data?.roleChangeRequest?.note ?? "");
             setIsEmployerRequestFormOpen(body.data?.roleChangeRequest?.status === "pending");
             setIsEditingEmployerRequest(false);
@@ -124,7 +133,11 @@ export default function ProfileClient() {
                 body: JSON.stringify(buildProfilePayload(profileForm, resumeUrl, profile?.role)),
             }, "Unable to update profile.");
             setProfile(body.data);
-            setProfileForm(getProfileForm(body.data));
+            const savedForm = getProfileForm(body.data);
+            setProfileForm(savedForm);
+            setCustomRoleActive(Boolean(savedForm.preferredRole) &&
+                !PREFERRED_ROLE_OPTIONS.includes(savedForm.preferredRole));
+            void refreshSession();
             setResumeFile(null);
             setParsedResume(null);
             setParsedFieldSelection({});
@@ -148,7 +161,10 @@ export default function ProfileClient() {
         setError(null);
     }
     function cancelProfileEdit() {
-        setProfileForm(getProfileForm(profile ?? {}));
+        const originalForm = getProfileForm(profile ?? {});
+        setProfileForm(originalForm);
+        setCustomRoleActive(Boolean(originalForm.preferredRole) &&
+            !PREFERRED_ROLE_OPTIONS.includes(originalForm.preferredRole));
         setResumeFile(null);
         setParsedResume(null);
         setParsedFieldSelection({});
@@ -472,6 +488,52 @@ export default function ProfileClient() {
                     <label className="block">
                       <span className="text-sm font-medium">Experience</span>
                       <input type="number" min={0} value={profileForm.experience} onChange={(event) => updateProfileField("experience", event.target.value)} disabled={!isEditingProfile} className="site-field mt-1 w-full rounded-md border px-3 py-2 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-70" placeholder="3"/>
+                    </label>
+                    <label className="block">
+                      <span className="text-sm font-medium">Preferred Role</span>
+                      <select
+                        value={
+                          customRoleActive ||
+                          (Boolean(profileForm.preferredRole) &&
+                            !PREFERRED_ROLE_OPTIONS.includes(profileForm.preferredRole))
+                            ? CUSTOM_ROLE_OPTION
+                            : profileForm.preferredRole
+                        }
+                        onChange={(event) => {
+                          const selected = event.target.value;
+                          if (selected === CUSTOM_ROLE_OPTION) {
+                            setCustomRoleActive(true);
+                            if (PREFERRED_ROLE_OPTIONS.includes(profileForm.preferredRole)) {
+                              updateProfileField("preferredRole", "");
+                            }
+                          } else {
+                            setCustomRoleActive(false);
+                            updateProfileField("preferredRole", selected);
+                          }
+                        }}
+                        disabled={!isEditingProfile}
+                        className="site-field mt-1 w-full rounded-md border px-3 py-2 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+                      >
+                        <option value="">All roles (no preference)</option>
+                        {PREFERRED_ROLE_OPTIONS.map((roleOption) => (
+                          <option key={roleOption} value={roleOption}>
+                            {roleOption}
+                          </option>
+                        ))}
+                        <option value={CUSTOM_ROLE_OPTION}>Custom role...</option>
+                      </select>
+                      {customRoleActive ||
+                      (Boolean(profileForm.preferredRole) &&
+                        !PREFERRED_ROLE_OPTIONS.includes(profileForm.preferredRole)) ? (
+                        <input
+                          value={profileForm.preferredRole}
+                          onChange={(event) => updateProfileField("preferredRole", event.target.value)}
+                          disabled={!isEditingProfile}
+                          maxLength={100}
+                          className="site-field mt-2 w-full rounded-md border px-3 py-2 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+                          placeholder="Enter your custom role (e.g. Solutions Architect)"
+                        />
+                      ) : null}
                     </label>
                     <label className="block">
                       <span className="text-sm font-medium">Preferred Location</span>
