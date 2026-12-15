@@ -78,7 +78,7 @@ export default function JobsBrowser({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { status, user } = useAuth();
+  const { isAuthenticated, status, user } = useAuth();
   const userPreferredRole = String(user?.preferredRole ?? "").trim();
   const isLoadingMoreRef = useRef(false);
   const autoAppliedRoleRef = useRef("");
@@ -104,6 +104,7 @@ export default function JobsBrowser({
     isLoadingMore: false,
   });
 
+  const effectiveSmartMatch = browserState.smartMatch && isAuthenticated;
   const totalItems =
     browserState.pagination?.totalItems ?? browserState.jobs.length;
   const activeJobTypes = String(browserState.query.job_type ?? "")
@@ -154,6 +155,16 @@ export default function JobsBrowser({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, userPreferredRole, showAllRoles, browserState.smartMatch]);
 
+  useEffect(() => {
+    if (!browserState.smartMatch || status !== "unauthenticated") {
+      return;
+    }
+
+    const queryString = searchParams.toString();
+    const returnPath = `${pathname}${queryString ? `?${queryString}` : ""}`;
+    router.replace(`/login?next=${encodeURIComponent(returnPath)}`);
+  }, [browserState.smartMatch, pathname, router, searchParams, status]);
+
   async function applyQuery(nextQuery, nextSortValue, nextSmartMatch) {
     const cleanedQuery = compactObject({
       ...nextQuery,
@@ -202,11 +213,15 @@ export default function JobsBrowser({
   }
 
   function setDiscoveryMode(enableSmartMatch) {
-    if (enableSmartMatch === browserState.smartMatch) {
+    if (enableSmartMatch === effectiveSmartMatch) {
       return;
     }
 
-    if (enableSmartMatch && status === "unauthenticated") {
+    if (enableSmartMatch && !isAuthenticated) {
+      if (status === "loading") {
+        return;
+      }
+
       const queryString = searchParams.toString();
       const returnPath = `${pathname}${queryString ? `?${queryString}` : ""}`;
       const separator = returnPath.includes("?") ? "&" : "?";
@@ -513,12 +528,12 @@ export default function JobsBrowser({
             </p>
           </div>
           <h1 className="mt-2 text-2xl font-bold capitalize tracking-tight sm:text-3xl md:text-4xl">
-            {browserState.smartMatch
+            {effectiveSmartMatch
               ? "Roles Matched To Your Profile"
               : "Discover Your Next Opportunity"}
           </h1>
           <p className="site-muted mt-1.5 max-w-xl text-sm">
-            {browserState.smartMatch
+            {effectiveSmartMatch
               ? "Ranked by your skills, experience, and career preferences using HireNova AI."
               : "Browse every open role or switch to AI Smart Match for personalized rankings."}
           </p>
@@ -533,10 +548,10 @@ export default function JobsBrowser({
           <button
             type="button"
             role="tab"
-            aria-selected={!browserState.smartMatch}
+            aria-selected={!effectiveSmartMatch}
             onClick={() => setDiscoveryMode(false)}
             className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-              !browserState.smartMatch
+              !effectiveSmartMatch
                 ? "site-card text-(--site-fg) shadow-sm"
                 : "site-muted hover:text-(--site-fg)"
             }`}
@@ -547,10 +562,10 @@ export default function JobsBrowser({
           <button
             type="button"
             role="tab"
-            aria-selected={browserState.smartMatch}
+            aria-selected={effectiveSmartMatch}
             onClick={() => setDiscoveryMode(true)}
             className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-              browserState.smartMatch
+              effectiveSmartMatch
                 ? "site-button"
                 : "site-muted hover:text-(--site-accent)"
             }`}
@@ -705,7 +720,7 @@ export default function JobsBrowser({
             ) : null}
           </button>
 
-          {!browserState.smartMatch ? (
+          {!effectiveSmartMatch ? (
             <SelectField
               name="sort"
               value={browserState.sortValue}
