@@ -9,30 +9,42 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import LoadingCircle from "./LoadingCircle";
 
+const CHAT_STORAGE_KEY = "hirenova-novi-chat";
+
 const welcomeMessage = {
   role: "assistant",
   content:
-    "Hi, I'm Novi! Ask me how to use jobs, profiles, applications, resumes, admin tools, or newsletter features.",
+    "Hi, I'm Novi! Ask me about jobs, AI Smart Match, profile & resume tips, cover letters, interview prep, or admin workflows.",
 };
 
 const pageAssistantGuides = [
   {
     match: (path) => path === "/jobs",
     title: "Browse Jobs",
-    actions: ["Search jobs", "Filter jobs", "Open job details"],
-    prompts: ["How do I filter jobs?", "How do I apply for a job?"],
+    actions: ["Search jobs", "Filter by role", "AI Smart Match"],
+    prompts: ["Find remote jobs for me", "How does AI Smart Match work?"],
   },
   {
     match: (path) => /^\/jobs\/[^/]+$/.test(path),
     title: "Job Details",
-    actions: ["Save job", "Apply for job", "Review job details"],
-    prompts: ["How do I apply here?", "Why can I not apply?"],
+    actions: ["Fit check", "Cover letter", "Interview prep"],
+    prompts: [
+      "Am I a good fit for this job?",
+      "Draft a cover letter for this job",
+      "Give me 5 interview questions for this role",
+    ],
   },
   {
     match: (path) => path === "/profile",
     title: "Profile",
-    actions: ["Edit profile", "Parse resume", "Update password"],
-    prompts: ["How do I parse my resume?", "How do I update my password?"],
+    actions: ["Preferred role", "Skills & resume", "Parse resume"],
+    prompts: ["Review my profile readiness", "How do I parse my resume?"],
+  },
+  {
+    match: (path) => path === "/dashboard",
+    title: "Dashboard",
+    actions: ["View metrics", "Quick shortcuts", "Pending reviews"],
+    prompts: ["Any pending approvals?", "Summarize platform activity"],
   },
   {
     match: (path) => path === "/manage-jobs",
@@ -48,7 +60,7 @@ const pageAssistantGuides = [
       { label: "Pending jobs", href: "/manage-jobs?approval_status=pending" },
       { label: "System monitor", href: "/system-monitor" },
     ],
-    prompts: ["How do approvals work?", "How do I review applicants?"],
+    prompts: ["Draft a job description", "How do approvals work?"],
   },
   {
     match: (path) => /^\/manage-jobs\/[^/]+\/applications$/.test(path),
@@ -103,52 +115,139 @@ function getPageAssistantGuide(pathname) {
   return pageAssistantGuides.find((guide) => guide.match(pathname)) ?? null;
 }
 
+function renderAssistantContent(content) {
+  const tokenRegex =
+    /(\[[^\]]+\]\(\/[a-z0-9][^\s)]*\)|\*\*[^*]+\*\*|(?:^|\s)\/[a-z0-9][^\s,.)]*)/gi;
+  const parts = String(content).split(tokenRegex);
+
+  return parts.map((part, index) => {
+    if (!part) {
+      return null;
+    }
+
+    const mdLink = part.match(/^\[([^\]]+)\]\((\/[a-z0-9][^\s)]*)\)$/i);
+    if (mdLink) {
+      return (
+        <Link
+          key={`link-${index}`}
+          href={mdLink[2]}
+          className="site-accent font-semibold underline-offset-4 hover:underline"
+        >
+          {mdLink[1]}
+        </Link>
+      );
+    }
+
+    const boldMatch = part.match(/^\*\*([^*]+)\*\*$/);
+    if (boldMatch) {
+      return (
+        <strong key={`bold-${index}`} className="font-semibold">
+          {boldMatch[1]}
+        </strong>
+      );
+    }
+
+    const trimmed = part.trim();
+    if (trimmed.startsWith("/")) {
+      const leadingSpace = part.startsWith(" ") ? " " : "";
+      return (
+        <span key={`path-${index}`}>
+          {leadingSpace}
+          <Link
+            href={trimmed}
+            className="site-accent font-semibold underline-offset-4 hover:underline"
+          >
+            {trimmed}
+          </Link>
+        </span>
+      );
+    }
+
+    return part;
+  });
+}
+
 function ChatBubble({ message }) {
   const isUser = message.role === "user";
-  const parts = String(message.content).split(/(\s\/[a-z0-9][^\s,)]*)/gi);
 
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[85%] rounded-lg px-3 py-2 text-sm leading-6 ${
+        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm leading-6 ${
           isUser
             ? "site-button"
             : "site-border site-panel border text-[var(--site-fg)]"
         }`}
       >
-        {parts.map((part, index) => {
-          const trimmed = part.trim();
-
-          if (!isUser && trimmed.startsWith("/")) {
-            return (
-              <Link
-                key={`${part}-${index}`}
-                href={trimmed}
-                className="site-accent font-semibold underline-offset-4 hover:underline"
-              >
-                {part}
-              </Link>
-            );
-          }
-
-          return part;
-        })}
+        {isUser ? message.content : renderAssistantContent(message.content)}
       </div>
     </div>
   );
+}
+
+function readStoredMessages() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = window.sessionStorage.getItem(CHAT_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.filter(
+        (item) =>
+          item &&
+          (item.role === "user" || item.role === "assistant") &&
+          typeof item.content === "string",
+      );
+    }
+  } catch {
+    // Ignore storage read failures
+  }
+
+  return null;
 }
 
 export default function AssistantChat() {
   const pathname = usePathname();
   const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([welcomeMessage]);
+  const [messages, setMessages] = useState(
+    () => readStoredMessages() ?? [welcomeMessage],
+  );
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef(null);
   const isMessagesPage = pathname === "/messages";
   const pageGuide = getPageAssistantGuide(pathname);
+  const userHasSkills = Array.isArray(user?.skills) && user.skills.length > 0;
+  const quickPrompts = (() => {
+    const base = pageGuide?.prompts ? [...pageGuide.prompts] : [];
+    if (isAuthenticated && !userHasSkills && pathname === "/jobs") {
+      return ["How do I unlock AI Match?", ...base.slice(0, 1)];
+    }
+    return base;
+  })();
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    try {
+      window.sessionStorage.setItem(
+        CHAT_STORAGE_KEY,
+        JSON.stringify(messages.slice(-20)),
+      );
+    } catch {
+      // Ignore storage write failures
+    }
+  }, [messages]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -191,7 +290,10 @@ export default function AssistantChat() {
           method: "POST",
           body: JSON.stringify({
             messages: nextMessages
-              .filter((message) => message !== welcomeMessage)
+              .filter(
+                (message, idx) =>
+                  !(idx === 0 && message.content === welcomeMessage.content),
+              )
               .slice(-8),
             context: {
               path: pathname,
@@ -304,9 +406,9 @@ export default function AssistantChat() {
             onSubmit={handleSubmit}
             className="border-t border-[var(--site-border)] p-3"
           >
-            {pageGuide?.prompts?.length ? (
+            {quickPrompts.length ? (
               <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-                {pageGuide.prompts.map((prompt) => (
+                {quickPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
