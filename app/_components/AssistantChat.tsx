@@ -1,6 +1,12 @@
 "use client";
 
 import { useAuth } from "@components/auth/AuthProvider";
+import {
+  playOpenSound,
+  playReceiveSound,
+  playSendSound,
+  playTypingTick,
+} from "@lib/assistantSounds";
 import { requestJson } from "@lib/clientApi";
 import { getApiMessage } from "@lib/ui";
 import Link from "next/link";
@@ -10,6 +16,47 @@ import Icon from "./Icon";
 import LoadingCircle from "./LoadingCircle";
 
 const CHAT_STORAGE_KEY = "hirenova-novi-chat";
+const SOUND_STORAGE_KEY = "hirenova-novi-sound";
+
+function readSoundPreference() {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+function SoundIcon({ muted }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+    >
+      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+      {muted ? (
+        <>
+          <path d="m22 9-6 6" />
+          <path d="m16 9 6 6" />
+        </>
+      ) : (
+        <>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const welcomeMessage = {
   role: "assistant",
@@ -216,13 +263,18 @@ export default function AssistantChat() {
   const pathname = usePathname();
   const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => readSoundPreference());
+  const soundEnabledRef = useRef(soundEnabled);
   const [messages, setMessages] = useState(
     () => readStoredMessages() ?? [welcomeMessage],
   );
+  const [typingReply, setTypingReply] = useState(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef(null);
+  const typingTimerRef = useRef(null);
+  const isTyping = isSending || Boolean(typingReply);
   const isMessagesPage = pathname === "/messages";
   const pageGuide = getPageAssistantGuide(pathname);
   const userHasSkills = Array.isArray(user?.skills) && user.skills.length > 0;
@@ -250,12 +302,79 @@ export default function AssistantChat() {
   }, [messages]);
 
   useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(
+        SOUND_STORAGE_KEY,
+        soundEnabled ? "on" : "off",
+      );
+    } catch {
+      // Ignore storage write failures
+    }
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) {
+        window.clearInterval(typingTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isOpen) {
       return;
     }
 
     messagesEndRef.current?.scrollIntoView({ block: "end" });
-  }, [isOpen, messages]);
+  }, [isOpen, messages, typingReply, isSending]);
+
+  function startTypewriterReply(fullText) {
+    if (typingTimerRef.current) {
+      window.clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+
+    const safeText = fullText || "I could not generate an answer right now.";
+    const step = safeText.length > 260 ? 5 : safeText.length > 120 ? 3 : 2;
+    let cursor = 0;
+    let lastTickAt = 0;
+
+    setTypingReply("");
+
+    typingTimerRef.current = window.setInterval(() => {
+      cursor = Math.min(safeText.length, cursor + step);
+      setTypingReply(safeText.slice(0, cursor));
+
+      const now = Date.now();
+      if (soundEnabledRef.current && now - lastTickAt >= 85) {
+        playTypingTick();
+        lastTickAt = now;
+      }
+
+      if (cursor >= safeText.length) {
+        if (typingTimerRef.current) {
+          window.clearInterval(typingTimerRef.current);
+          typingTimerRef.current = null;
+        }
+        setTypingReply(null);
+        setMessages((current) => [
+          ...current,
+          {
+            role: "assistant",
+            content: safeText,
+          },
+        ]);
+        if (soundEnabledRef.current) {
+          playReceiveSound();
+        }
+      }
+    }, 20);
+  }
 
   if (isMessagesPage) {
     return null;
@@ -266,8 +385,12 @@ export default function AssistantChat() {
 
     const nextInput = input.trim();
 
-    if (!nextInput || isSending) {
+    if (!nextInput || isTyping) {
       return;
+    }
+
+    if (soundEnabledRef.current) {
+      playSendSound();
     }
 
     const nextMessages = [
@@ -308,14 +431,7 @@ export default function AssistantChat() {
         "Unable to reach Novi right now.",
       );
       const answer = body.data?.answer ?? getApiMessage(body, "");
-
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content: answer || "I could not generate an answer right now.",
-        },
-      ]);
+      startTypewriterReply(answer);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -337,20 +453,38 @@ export default function AssistantChat() {
                 <Icon name="sparkles" />
               </span>
               <div>
-                <p className="text-sm font-semibold">Novi</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-semibold">Novi</p>
+                  <span
+                    className={`inline-block h-2 w-2 rounded-full bg-(--site-accent) ${
+                      isTyping ? "animate-ping" : ""
+                    }`}
+                  />
+                </div>
                 <p className="site-muted text-xs">
-                  Your HireNova AI companion
+                  {isTyping ? "Typing..." : "Your HireNova AI companion"}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="site-border site-field inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
-              aria-label="Close assistant"
-            >
-              <Icon name="x" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSoundEnabled((current) => !current)}
+                className="site-border site-field inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
+                aria-label={soundEnabled ? "Mute assistant sounds" : "Unmute assistant sounds"}
+                title={soundEnabled ? "Sound on" : "Sound muted"}
+              >
+                <SoundIcon muted={!soundEnabled} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="site-border site-field inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
+                aria-label="Close assistant"
+              >
+                <Icon name="x" />
+              </button>
+            </div>
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
@@ -385,11 +519,28 @@ export default function AssistantChat() {
             {messages.map((message, index) => (
               <ChatBubble key={`${message.role}-${index}`} message={message} />
             ))}
-            {isSending ? (
+            {typingReply !== null ? (
               <div className="flex justify-start">
-                <div className="site-border site-panel flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-                  <LoadingCircle className="h-3.5 w-3.5" label="Thinking" />
-                  Thinking
+                <div className="site-border site-panel max-w-[85%] whitespace-pre-wrap break-words rounded-lg border px-3 py-2 text-sm leading-6 text-[var(--site-fg)]">
+                  {renderAssistantContent(typingReply)}
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-(--site-accent) align-middle"
+                  />
+                </div>
+              </div>
+            ) : isSending ? (
+              <div className="flex justify-start">
+                <div
+                  className="site-border site-panel flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium"
+                  aria-live="polite"
+                >
+                  <span className="site-muted">Novi is typing</span>
+                  <span className="inline-flex items-center gap-1" aria-hidden="true">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--site-accent) [animation-delay:0ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--site-accent) [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--site-accent) [animation-delay:300ms]" />
+                  </span>
                 </div>
               </div>
             ) : null}
@@ -434,7 +585,7 @@ export default function AssistantChat() {
               />
               <button
                 type="submit"
-                disabled={isSending || !input.trim()}
+                disabled={isTyping || !input.trim()}
                 className="site-button inline-flex min-h-10 min-w-16 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-70"
               >
                 {isSending ? (
@@ -449,7 +600,14 @@ export default function AssistantChat() {
 
       <button
         type="button"
-        onClick={() => setIsOpen((current) => !current)}
+        onClick={() => {
+          setIsOpen((current) => {
+            if (!current && soundEnabledRef.current) {
+              playOpenSound();
+            }
+            return !current;
+          });
+        }}
         className="site-button inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition hover:-translate-y-0.5 active:translate-y-0"
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close Novi" : "Chat with Novi"}
