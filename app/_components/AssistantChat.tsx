@@ -178,7 +178,7 @@ function renderAssistantContent(content) {
         <Link
           key={`link-${index}`}
           href={mdLink[2]}
-          className="site-accent font-semibold underline-offset-4 hover:underline"
+          className="site-badge inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-semibold transition hover:opacity-85"
         >
           {mdLink[1]}
         </Link>
@@ -202,7 +202,7 @@ function renderAssistantContent(content) {
           {leadingSpace}
           <Link
             href={trimmed}
-            className="site-accent font-semibold underline-offset-4 hover:underline"
+            className="site-badge inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-semibold transition hover:opacity-85"
           >
             {trimmed}
           </Link>
@@ -214,19 +214,55 @@ function renderAssistantContent(content) {
   });
 }
 
+function NoviAvatar({ size = "sm" }) {
+  const dims = size === "md" ? "h-9 w-9 rounded-xl" : "h-6 w-6 rounded-lg";
+  return (
+    <span
+      className={`site-badge inline-flex shrink-0 items-center justify-center ${dims}`}
+    >
+      <Icon name="sparkles" />
+    </span>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+    >
+      <path d="M22 2 11 13" />
+      <path d="m22 2-7 20-4-9-9-4 20-7Z" />
+    </svg>
+  );
+}
+
 function ChatBubble({ message }) {
   const isUser = message.role === "user";
 
+  if (isUser) {
+    return (
+      <div className="flex justify-end">
+        <div className="site-button max-w-[82%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-sm">
+          {message.content}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm leading-6 ${
-          isUser
-            ? "site-button"
-            : "site-border site-panel border text-[var(--site-fg)]"
-        }`}
-      >
-        {isUser ? message.content : renderAssistantContent(message.content)}
+    <div className="flex items-start gap-2">
+      <div className="mt-0.5">
+        <NoviAvatar size="sm" />
+      </div>
+      <div className="site-border site-panel max-w-[84%] whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm border px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--site-fg)]">
+        {renderAssistantContent(message.content)}
       </div>
     </div>
   );
@@ -380,10 +416,8 @@ export default function AssistantChat() {
     return null;
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    const nextInput = input.trim();
+  async function sendPromptText(rawText) {
+    const nextInput = rawText.trim();
 
     if (!nextInput || isTyping) {
       return;
@@ -443,35 +477,44 @@ export default function AssistantChat() {
     }
   }
 
+  function handleSubmit(event) {
+    event.preventDefault();
+    void sendPromptText(input);
+  }
+
   return (
     <div className="fixed bottom-5 right-5 z-30">
       {isOpen ? (
-        <section className="site-border site-card mb-3 flex h-[min(36rem,calc(100vh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border">
-          <div className="site-panel flex items-start justify-between gap-3 border-b border-[var(--site-border)] px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <span className="site-badge inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                <Icon name="sparkles" />
-              </span>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <p className="text-sm font-semibold">Novi</p>
-                  <span
-                    className={`inline-block h-2 w-2 rounded-full bg-(--site-accent) ${
-                      isTyping ? "animate-ping" : ""
-                    }`}
-                  />
-                </div>
-                <p className="site-muted text-xs">
-                  {isTyping ? "Typing..." : "Your HireNova AI companion"}
+        <section className="site-border site-card mb-3 flex h-[min(37rem,calc(100vh-6.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border shadow-(--site-shadow)">
+          {/* Header */}
+          <div className="site-panel flex items-center justify-between gap-3 border-b border-[var(--site-border)] px-4 py-3">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <NoviAvatar size="md" />
+                <span
+                  className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-(--site-panel) bg-(--site-accent) ${
+                    isTyping ? "animate-ping" : ""
+                  }`}
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-(--site-panel) bg-(--site-accent)" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold tracking-tight">Novi</p>
+                <p className="site-muted text-[11px] font-medium">
+                  {isTyping ? "Typing a reply..." : "HireNova AI companion"}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setSoundEnabled((current) => !current)}
-                className="site-border site-field inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
-                aria-label={soundEnabled ? "Mute assistant sounds" : "Unmute assistant sounds"}
+                className="site-muted inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-(--site-card) hover:text-(--site-accent)"
+                aria-label={
+                  soundEnabled
+                    ? "Mute assistant sounds"
+                    : "Unmute assistant sounds"
+                }
                 title={soundEnabled ? "Sound on" : "Sound muted"}
               >
                 <SoundIcon muted={!soundEnabled} />
@@ -479,64 +522,47 @@ export default function AssistantChat() {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="site-border site-field inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
+                className="site-muted inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-(--site-card) hover:text-(--site-fg)"
                 aria-label="Close assistant"
+                title="Close"
               >
                 <Icon name="x" />
               </button>
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-            {pageGuide ? (
-              <div className="site-border site-panel rounded-lg border p-3">
-                <p className="text-xs font-semibold">{pageGuide.title}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {pageGuide.actions.slice(0, 5).map((action) => (
-                    <span
-                      key={action}
-                      className="site-badge rounded px-2 py-1 text-[11px] font-semibold"
-                    >
-                      {action}
-                    </span>
-                  ))}
-                </div>
-                {pageGuide.links?.length ? (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {pageGuide.links.map((link) => (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        className="site-border site-field rounded px-2 py-1 text-[11px] font-semibold"
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
+          {/* Messages Feed */}
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
             {messages.map((message, index) => (
               <ChatBubble key={`${message.role}-${index}`} message={message} />
             ))}
             {typingReply !== null ? (
-              <div className="flex justify-start">
-                <div className="site-border site-panel max-w-[85%] whitespace-pre-wrap break-words rounded-lg border px-3 py-2 text-sm leading-6 text-[var(--site-fg)]">
+              <div className="flex items-start gap-2">
+                <div className="mt-0.5">
+                  <NoviAvatar size="sm" />
+                </div>
+                <div className="site-border site-panel max-w-[84%] whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm border px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--site-fg)]">
                   {renderAssistantContent(typingReply)}
                   <span
                     aria-hidden="true"
-                    className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-(--site-accent) align-middle"
+                    className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-(--site-accent) align-middle"
                   />
                 </div>
               </div>
             ) : isSending ? (
-              <div className="flex justify-start">
+              <div className="flex items-start gap-2">
+                <div className="mt-0.5">
+                  <NoviAvatar size="sm" />
+                </div>
                 <div
-                  className="site-border site-panel flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium"
+                  className="site-border site-panel inline-flex items-center gap-2 rounded-2xl rounded-tl-sm border px-3.5 py-2.5 text-xs font-medium"
                   aria-live="polite"
                 >
                   <span className="site-muted">Novi is typing</span>
-                  <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span
+                    className="inline-flex items-center gap-1"
+                    aria-hidden="true"
+                  >
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--site-accent) [animation-delay:0ms]" />
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--site-accent) [animation-delay:150ms]" />
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--site-accent) [animation-delay:300ms]" />
@@ -548,23 +574,25 @@ export default function AssistantChat() {
           </div>
 
           {error ? (
-            <p className="site-danger mx-4 mb-3 rounded-md border px-3 py-2 text-xs">
+            <p className="site-danger mx-4 mb-2 rounded-xl border px-3 py-2 text-xs">
               {error}
             </p>
           ) : null}
 
+          {/* Composer */}
           <form
             onSubmit={handleSubmit}
-            className="border-t border-[var(--site-border)] p-3"
+            className="border-t border-[var(--site-border)] bg-(--site-card) px-3 py-2.5"
           >
             {quickPrompts.length ? (
-              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+              <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
                 {quickPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
-                    onClick={() => setInput(prompt)}
-                    className="site-border site-field shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+                    disabled={isTyping}
+                    onClick={() => void sendPromptText(prompt)}
+                    className="site-border site-panel shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition hover:border-(--site-accent) hover:text-(--site-accent) disabled:opacity-50"
                   >
                     {prompt}
                   </button>
@@ -574,24 +602,27 @@ export default function AssistantChat() {
             <label htmlFor="assistant-message" className="sr-only">
               Ask Novi
             </label>
-            <div className="flex gap-2">
+            <div className="site-border site-field flex items-center gap-2 rounded-xl border py-1.5 pl-3 pr-1.5 transition focus-within:border-(--site-accent)">
               <input
                 id="assistant-message"
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                className="site-field min-h-10 flex-1 rounded-md border px-3 text-sm focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
                 placeholder="Ask Novi anything..."
                 maxLength={900}
               />
               <button
                 type="submit"
                 disabled={isTyping || !input.trim()}
-                className="site-button inline-flex min-h-10 min-w-16 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-70"
+                aria-label="Send message"
+                title="Send"
+                className="site-button inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition disabled:opacity-40"
               >
                 {isSending ? (
                   <LoadingCircle className="h-3.5 w-3.5" label="Sending" />
-                ) : null}
-                {isSending ? "Sending" : "Send"}
+                ) : (
+                  <SendIcon />
+                )}
               </button>
             </div>
           </form>
