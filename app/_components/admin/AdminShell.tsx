@@ -22,7 +22,6 @@ const hiringNav = [
 const adminOnlyNav = [
   { label: "Manage Users", href: "/manage-users", icon: "user" },
   { label: "Newsletter", href: "/manage-newsletter", icon: "mail" },
-  { label: "Operations", href: "/operations", icon: "settings" },
   { label: "System Monitor", href: "/system-monitor", icon: "chart" },
 ];
 
