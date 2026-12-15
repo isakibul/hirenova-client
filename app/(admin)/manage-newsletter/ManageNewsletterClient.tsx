@@ -1,7 +1,6 @@
 "use client";
 
 import ConfirmDialog from "@components/ConfirmDialog";
-import Icon from "@components/Icon";
 import StatusNotice from "@components/StatusNotice";
 import { requestJson } from "@lib/clientApi";
 import { getRecordId } from "@lib/ui";
@@ -312,15 +311,6 @@ export default function ManageNewsletterClient({
                 monitor delivery history from one administrative workspace.
               </p>
             </div>
-            <a
-              href="http://localhost:8025"
-              target="_blank"
-              rel="noreferrer"
-              className="site-border site-field inline-flex h-10 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition hover:border-[var(--site-accent)]"
-            >
-              <Icon name="mail" />
-              Open MailHog
-            </a>
           </div>
 
           <div className="mt-6 grid items-stretch gap-3 md:grid-cols-3">
