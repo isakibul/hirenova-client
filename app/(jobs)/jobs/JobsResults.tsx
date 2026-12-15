@@ -255,23 +255,6 @@ export default function JobsResults({
         </div>
       ) : null}
 
-      {isOk && !isLoading && shouldUseSmartMatch && body?.recommendation?.needsProfileSetup ? (
-        <div className="site-border site-panel mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs">
-          <p className="site-soft leading-5">
-            Showing all open jobs. Add your{" "}
-            <strong className="font-semibold">Preferred Role</strong> or{" "}
-            <strong className="font-semibold">Skills</strong> in your profile to
-            rank jobs by AI match percentage.
-          </p>
-          <Link
-            href="/profile"
-            className="site-button shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold"
-          >
-            Update Profile →
-          </Link>
-        </div>
-      ) : null}
-
       {/* Left Job List + Right Job Details Split View */}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,38%)_minmax(0,62%)]">
         {/* Left Column: Minimalist Job List */}
@@ -290,16 +273,38 @@ export default function JobsResults({
             {isOk && !isLoading && jobs.length === 0 ? (
               <div className="site-border site-card rounded-xl border p-8 text-center">
                 <p className="text-sm font-bold">
-                  {shouldUseSmartMatch
-                    ? "No strong matches found"
-                    : "No jobs found"}
+                  {shouldUseSmartMatch && body?.recommendation?.needsSkills
+                    ? "Add skills to use AI Match"
+                    : shouldUseSmartMatch
+                      ? "No strong matches found"
+                      : "No jobs found"}
                 </p>
                 <p className="site-muted mt-1 text-xs leading-5">
-                  {shouldUseSmartMatch
-                    ? "Update your profile skills or switch to All Jobs."
-                    : "Try removing a filter or searching a broader keyword."}
+                  {shouldUseSmartMatch && body?.recommendation?.needsSkills
+                    ? "Update your skills in your profile to calculate AI match percentages and rank jobs."
+                    : shouldUseSmartMatch
+                      ? "Update your profile skills or switch to All Jobs."
+                      : "Try removing a filter or searching a broader keyword."}
                 </p>
-                {shouldUseSmartMatch && onSelectSmartMatch ? (
+                {shouldUseSmartMatch && body?.recommendation?.needsSkills ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <Link
+                      href="/profile"
+                      className="site-button rounded-lg px-4 py-2 text-xs font-semibold"
+                    >
+                      Update Skills in Profile
+                    </Link>
+                    {onSelectSmartMatch ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectSmartMatch(false)}
+                        className="site-border site-panel rounded-lg border px-4 py-2 text-xs font-semibold transition hover:border-(--site-accent) hover:text-(--site-accent)"
+                      >
+                        Browse All Jobs
+                      </button>
+                    ) : null}
+                  </div>
+                ) : shouldUseSmartMatch && onSelectSmartMatch ? (
                   <button
                     type="button"
                     onClick={() => onSelectSmartMatch(false)}
