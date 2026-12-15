@@ -41,9 +41,7 @@ export const userSortOptions = [
   { value: "role", label: "Role" },
 ];
 
-export function formatRole(value) {
-  return roles.find((role) => role.value === value)?.label ?? "Not set";
-}
+export { formatRole } from "@lib/ui";
 
 export function isAdminLevelRole(role) {
   return role === "admin" || role === "superadmin";

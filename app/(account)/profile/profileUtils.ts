@@ -3,13 +3,7 @@ import {
   passwordError,
   usernameError,
 } from "@lib/formValidation";
-
-const roleLabels = {
-  jobseeker: "Job Seeker",
-  employer: "Employer",
-  admin: "Admin",
-  superadmin: "Super Admin",
-};
+import { formatRole as formatSharedRole } from "@lib/ui";
 
 const statusLabels = {
   pending: "Pending",
@@ -31,7 +25,7 @@ const defaultParsedFieldSelection = {
 };
 
 export function formatRole(value) {
-  return value ? roleLabels[value] : "Member";
+  return formatSharedRole(value, "Member");
 }
 
 export function formatStatus(value) {

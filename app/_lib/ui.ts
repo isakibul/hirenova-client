@@ -59,6 +59,17 @@ export function formatDateTime(value, fallback = "") {
   return dateTimeFormatter.format(date);
 }
 
+const roleLabels = {
+  jobseeker: "Job Seeker",
+  employer: "Employer",
+  admin: "Admin",
+  superadmin: "Super Admin",
+};
+
+export function formatRole(value, fallback = "Not set") {
+  return (value && roleLabels[value]) || fallback;
+}
+
 export function formatTitle(value, fallback = "Not set") {
   if (!value) {
     return fallback;
