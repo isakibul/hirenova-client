@@ -164,7 +164,7 @@ function getPageAssistantGuide(pathname) {
 
 function renderAssistantContent(content) {
   const tokenRegex =
-    /(\[[^\]]+\]\(\/[a-z0-9][^\s)]*\)|\*\*[^*]+\*\*|(?:^|\s)\/[a-z0-9][^\s,.)]*)/gi;
+    /(\[[^\]]+\]\((?:https?:\/\/[^\s)]+|\/[a-z0-9][^\s)]*)\)|\*\*[^*]+\*\*|(?:^|\s)\/[a-z0-9][^\s,.)]*)/gi;
   const parts = String(content).split(tokenRegex);
 
   return parts.map((part, index) => {
@@ -172,16 +172,38 @@ function renderAssistantContent(content) {
       return null;
     }
 
-    const mdLink = part.match(/^\[([^\]]+)\]\((\/[a-z0-9][^\s)]*)\)$/i);
+    const mdLink = part.match(
+      /^\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[a-z0-9][^\s)]*)\)$/i,
+    );
     if (mdLink) {
+      const label = mdLink[1];
+      const rawHref = mdLink[2];
+      const internalMatch = rawHref.match(
+        /^https?:\/\/hirenova\.isakibul\.online(\/.*)?$/i,
+      );
+      if (rawHref.startsWith("/") || internalMatch) {
+        const href = internalMatch ? internalMatch[1] || "/" : rawHref;
+        return (
+          <Link
+            key={`link-${index}`}
+            href={href}
+            className="site-badge inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-semibold transition hover:opacity-85"
+          >
+            {label}
+          </Link>
+        );
+      }
+
       return (
-        <Link
-          key={`link-${index}`}
-          href={mdLink[2]}
+        <a
+          key={`ext-${index}`}
+          href={rawHref}
+          target="_blank"
+          rel="noopener noreferrer"
           className="site-badge inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-semibold transition hover:opacity-85"
         >
-          {mdLink[1]}
-        </Link>
+          {label}
+        </a>
       );
     }
 
@@ -483,9 +505,16 @@ export default function AssistantChat() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-30">
-      {isOpen ? (
-        <section className="site-border site-card mb-3 flex h-[min(37rem,calc(100vh-6.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border shadow-(--site-shadow)">
+    <div className="pointer-events-none fixed bottom-5 right-5 z-30 flex flex-col items-end">
+      <div
+        aria-hidden={!isOpen}
+        className={`mb-3 origin-bottom-right transition-all duration-250 ease-out ${
+          isOpen
+            ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none translate-y-4 scale-90 opacity-0"
+        }`}
+      >
+        <section className="site-border site-card flex h-[min(37rem,calc(100vh-6.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border shadow-(--site-shadow)">
           {/* Header */}
           <div className="site-panel flex items-center justify-between gap-3 border-b border-[var(--site-border)] px-4 py-3">
             <div className="flex items-center gap-3">
@@ -627,7 +656,7 @@ export default function AssistantChat() {
             </div>
           </form>
         </section>
-      ) : null}
+      </div>
 
       <button
         type="button"
@@ -639,12 +668,18 @@ export default function AssistantChat() {
             return !current;
           });
         }}
-        className="site-button inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition hover:-translate-y-0.5 active:translate-y-0"
+        className="site-button pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-transform duration-200 hover:scale-105 active:scale-95"
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close Novi" : "Chat with Novi"}
         title={isOpen ? "Close Novi" : "Ask Novi"}
       >
-        <Icon name={isOpen ? "x" : "sparkles"} />
+        <span
+          className={`inline-flex transition-transform duration-200 ${
+            isOpen ? "rotate-90" : "rotate-0"
+          }`}
+        >
+          <Icon name={isOpen ? "x" : "sparkles"} />
+        </span>
       </button>
     </div>
   );
